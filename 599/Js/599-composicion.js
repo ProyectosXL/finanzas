@@ -73,8 +73,11 @@
         var comp = '<a data-ir="composicion"><i class="bi bi-cash"></i> Composición de cobro</a>';
         var pend = 'Remitos pendientes: ' + VC.esc(estado.cliente);
 
+        // En el primer paso no hay migas: el título ya dice dónde se está
+        m.hidden = (vista === 'Composicion');
+
         if (vista === 'Composicion') {
-            m.innerHTML = '<span class="actual"><i class="bi bi-cash"></i> Composición de cobro</span>';
+            m.innerHTML = '';
         } else if (vista === 'Pendientes') {
             m.innerHTML = comp + ' <i class="bi bi-chevron-right"></i> <span class="actual">' + pend + '</span>';
         } else {
@@ -147,9 +150,9 @@
             + '<th><i class="bi bi-check-circle me-1"></i> COBRADO</th><th class="noExl"></th></tr></thead>'
             + '<tbody>' + filas + '</tbody></table>';
 
+        // Sin scrollY: un solo scroll, el de la página; el encabezado queda
+        // fijo con CSS (.vc-content .vc-tabla thead th)
         $('#vcTablaComposicion').DataTable({
-            scrollY: '60vh',
-            scrollCollapse: true,
             paging: false,
             language: { search: '', info: 'Mostrando _TOTAL_ clientes' },
             initComplete: function () {

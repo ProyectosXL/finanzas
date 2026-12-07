@@ -27,8 +27,8 @@
                 });
             });
 
-            // Al entrar, sin filtros: el servidor pone los de siempre (hoy y
-            // mañana, todos los estados) y los devuelve para mostrarlos.
+            // Al entrar, sin filtros: el servidor pone los de siempre (los
+            // últimos 7 días contando hoy, todos los estados) y los devuelve.
             this.cargar(false);
         },
 

@@ -44,7 +44,16 @@
 
     VC.abrir = abrir;
 
+    /** La altura de la barra de arriba (sticky): debajo se pegan los encabezados de las tablas */
+    function alturaBarra() {
+        var barra = document.querySelector('.vc-topbar');
+        if (barra) document.documentElement.style.setProperty('--vc-sticky-top', barra.offsetHeight + 'px');
+    }
+
+    window.addEventListener('resize', alturaBarra);
+
     document.addEventListener('DOMContentLoaded', function () {
+        alturaBarra();
         document.querySelectorAll('.vc-tab').forEach(function (b) {
             b.addEventListener('click', function () { abrir(b.dataset.tab); });
         });

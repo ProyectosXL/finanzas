@@ -168,6 +168,10 @@ Pensado para que funcione igual: los mismos datos, cuentas, totales y exportacio
 - **Rendir** espera la respuesta antes de decir "Guardada".
 - **Rendición de cobranzas** muestra la fecha y hora del cobro y quién lo cobró. Mientras no se rinde, `fecha_cobro` es todavía la del cobro. Los totales se toman por clase de celda y no por posición, así una columna nueva no los corre.
 - **Cheques recibidos**: la columna Rendido muestra quién rindió (`user_rinde`) y la fecha y hora de la rendición (`fecha_cobro` de un cobro rendido).
+- **Cheques recibidos** abre con los últimos 7 días, contando hoy. El "hasta" del rango incluye el día entero: antes era un `BETWEEN` contra la medianoche, y por eso el defecto era "hoy y mañana".
+- **Un solo scroll vertical**: la tabla de Composición ya no tiene su propio scroll (`scrollY`) dentro de la página, y la barra de solapas no muestra más una barrita vertical.
+- **Encabezados de tabla fijos**: en todas las tablas, el encabezado queda pegado debajo de la barra de arriba al scrollear (`.vc-content .vc-tabla thead th`, sticky). Para que ande, ningún contenedor de una tabla puede tener `overflow`.
+- **Composición de cobro** no muestra la miga "Composición de cobro" en el primer paso; aparece en los pasos siguientes, para volver.
 - **Los diálogos tienen un estilo propio** (`VC.dialogo` en `Js/599-comun.js`, clase `vc-swal` en `Css/599.css`): botones de Bootstrap, Cancelar a la izquierda y la acción a la derecha. Los modales de cheques usan el mismo estilo (`vc-modal`). Además:
   - **Rendir** avisa si no hay cobros tildados y confirma con la cantidad y los totales de efectivo, cheques y dólares.
   - **Registrar el cobro** confirma con un resumen (cliente, remitos, efectivo, depósito, cheques, dólares y total).

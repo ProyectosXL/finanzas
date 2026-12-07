@@ -27,12 +27,16 @@ try {
     switch ($accion) {
 
         case 'listar':
-            // Los mismos valores por defecto que reporteDeCheques.php: hoy y
-            // manana, todos los estados y sin texto de busqueda.
-            $desde = Consultas599::fecha(vcPost('desde'), date('Y-m-d'));
-            $hasta = Consultas599::fecha(vcPost('hasta'), date('Y-m-d', strtotime('+1 days')));
+            // Por defecto, los ultimos 7 dias contando hoy, todos los estados
+            // y sin texto de busqueda. El "hasta" incluye el dia entero.
+            $desde = Consultas599::fecha(vcPost('desde'), date('Y-m-d', strtotime('-6 days')));
+            $hasta = Consultas599::fecha(vcPost('hasta'), date('Y-m-d'));
             $estado = (string) vcPost('selectEstado', '%');
             $buscar = (string) vcPost('inputBuscar', '%');
+
+            if ($desde > $hasta) {
+                vcError('La fecha desde es posterior a la fecha hasta.', 422);
+            }
 
             $filas = [];
 
