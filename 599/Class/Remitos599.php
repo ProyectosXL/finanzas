@@ -1,6 +1,12 @@
 <?php
+/**
+ * Remitos599
+ * Las consultas de remitos, cobros, cheques y rendiciones (base central).
+ * Es lo que era class/remitoEquis.php.
+ */
+class Remitos599 {
 
-class RemitoEquis {
+    private $conn;
 
     function __construct(){
 
@@ -307,32 +313,20 @@ class RemitoEquis {
 
     }
 
-    public function traerRemito ($numRemito){
+    /**
+     * Los remitos de una lista de numeros. Antes recibia la lista ya armada
+     * como texto ('X1','X2') y la pegaba en el IN; ahora un ? por remito.
+     *
+     * @param string[] $remitos
+     */
+    public function traerRemito (array $remitos){
 
         $cid = $this->conn->conectar('central');
-        
-        $sql = "SELECT * FROM SJ_EQUIS_TABLE WHERE N_COMP in ($numRemito) ORDER BY FECHA_MOV ASC";
+        $in = Consultas599::listaIn($remitos);
 
-        try {
+        $sql = "SELECT * FROM SJ_EQUIS_TABLE WHERE N_COMP in ({$in['sql']}) ORDER BY FECHA_MOV ASC";
 
-            $stmt = sqlsrv_query($cid, $sql);
-
-            $v = [];
-
-            while ($row = sqlsrv_fetch_array($stmt,SQLSRV_FETCH_ASSOC)) {
-    
-                $v[] = $row;
-    
-            }
-            
-            return $v;
-    
-        }
-        catch (\Throwable $th) {
-
-            die("Error en sqlsrv_exec");
-
-        }
+        return $this->filas($cid, $sql, $in['params']);
 
     }
 
@@ -586,28 +580,131 @@ class RemitoEquis {
         }
 
     }
-    public function actualizarCheque ($data){
+    /**
+     * Corrige un cheque ya cargado.
+     *
+     * La consulta vieja ponia num_cheque y banco SIN comillas: SQL Server los
+     * tomaba como numeros y los guardaba en la columna varchar sin los ceros a
+     * la izquierda ("000123" quedaba "123"), y uno con letras hacia fallar el
+     * UPDATE. Lo primero se conserva (numeroComoSql()) y lo segundo lo
+     * rechaza el controller antes de llegar aca.
+     *
+     * @param int $id
+     * @param string $nroCheque Solo digitos
+     * @param int $banco
+     * @param int $monto
+     * @param string $fechaCheque AAAA-MM-DD
+     */
+    public function actualizarCheque ($id, $nroCheque, $banco, $monto, $fechaCheque){
         $cid = $this->conn->conectar('central');
 
-        
-        $id = $data['id'];
-        $nroCheque = $data['nroCheque'];
-        $banco = $data['banco'];
-        $monto = $data['monto'];
-        $fechaCheque = $data['fechaCheque'];
+        $sql = "UPDATE sj_administracion_cheques SET num_cheque = ?, banco = ?, monto = ?, fecha_cheque = ? WHERE id = ?";
 
-        $sql = "UPDATE sj_administracion_cheques SET num_cheque = $nroCheque, banco = $banco , monto = $monto, fecha_cheque = '$fechaCheque' WHERE id = $id";
+        $stmt = sqlsrv_query($cid, $sql, [self::numeroComoSql($nroCheque), (string) (int) $banco, (int) $monto, $fechaCheque, (int) $id]);
 
-        try {
-            $stmt = sqlsrv_query($cid, $sql);
-    
+        if ($stmt === false) {
+            throw new RuntimeException('No se pudo actualizar el cheque ' . (int) $id . ': ' . self::errores());
         }
-        catch (\Throwable $th) {
+    }
 
-            die("Error en sqlsrv_exec");
+    /**
+     * Lo que guardaba SQL Server cuando recibia un numero sin comillas en una
+     * columna de texto: los digitos sin ceros a la izquierda ('0' si eran
+     * todos ceros).
+     */
+    public static function numeroComoSql($digitos) {
+        $s = ltrim((string) $digitos, '0');
 
+        return $s === '' ? '0' : $s;
+    }
+
+    /* ================================================================
+       Agregados en la migracion a la app unica. Ya van con parametros.
+       ================================================================ */
+
+    /**
+     * Corre las filas de una consulta parametrizada. Lanza si la consulta
+     * falla, para que el controller conteste un error y no una lista vacia.
+     */
+    private function filas($cid, $sql, array $params = []) {
+        $stmt = sqlsrv_query($cid, $sql, $params);
+
+        if ($stmt === false) {
+            throw new RuntimeException('Error al consultar la base: ' . self::errores());
         }
 
+        $v = [];
 
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+            $v[] = $row;
+        }
+
+        return $v;
+    }
+
+    private static function errores() {
+        $e = sqlsrv_errors();
+
+        return $e ? implode(' | ', array_map(function ($x) { return $x['message']; }, $e)) : 'sin detalle';
+    }
+
+    /** El SP que arma SJ_EQUIS_TABLE. Lo corren Composicion y Detalle al entrar, como hoy. */
+    public function ejecutarSp() {
+        $cid = $this->conn->conectar('central');
+
+        // Igual que controller/ejecutarSpController.php: si el SP falla no se
+        // corta la pantalla, se muestra lo que haya en la tabla.
+        sqlsrv_query($cid, "EXEC SJ_EQUIS_SP");
+    }
+
+    /**
+     * Da de alta un cheque y devuelve SU id (SCOPE_IDENTITY).
+     *
+     * Reemplaza a cargarCheque() + traerChequeNumInterno(): la pantalla vieja
+     * adivinaba el numero interno como MAX(ID) + 1 antes de grabar y asociaba
+     * al cobro ese numero adivinado; con dos personas cargando a la vez se
+     * cruzaban. Los mismos campos y los mismos valores que cargarCheque().
+     *
+     * @return int
+     */
+    public function altaCheque($codClient, $numeroDeCheque, $banco, $chequeMonto, $fechaCobro) {
+        $cid = $this->conn->conectar('central');
+
+        $sql = "INSERT INTO sj_administracion_cheques (cod_client, num_cheque, banco, monto, fecha_cheque)
+                VALUES (?, ?, ?, ?, ?);
+                SELECT CAST(SCOPE_IDENTITY() AS INT) AS id";
+
+        $stmt = sqlsrv_query($cid, $sql, [$codClient, $numeroDeCheque, $banco, $chequeMonto, $fechaCobro]);
+
+        if ($stmt === false) {
+            throw new RuntimeException('No se pudo guardar el cheque: ' . self::errores());
+        }
+
+        sqlsrv_next_result($stmt);
+        $row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+
+        if (!$row || empty($row['id'])) {
+            throw new RuntimeException('No se pudo obtener el número interno del cheque guardado.');
+        }
+
+        return (int) $row['id'];
+    }
+
+    /**
+     * Los cheques de una lista de ids: id, cod_client y monto. Para validar
+     * al confirmar el cobro que existen, que son del cliente y cuanto suman.
+     *
+     * @param int[] $ids
+     * @return array
+     */
+    public function chequesPorId(array $ids) {
+        if (!$ids) {
+            return [];
+        }
+
+        $cid = $this->conn->conectar('central');
+        $in = Consultas599::listaIn($ids);
+
+        return $this->filas($cid, "SELECT id, cod_client, monto FROM sj_administracion_cheques WHERE id IN ({$in['sql']})", $in['params']);
     }
 }

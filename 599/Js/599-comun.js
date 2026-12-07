@@ -118,6 +118,13 @@ VC.exportar = function (selector, opciones) {
 
 /* ── DataTables ──────────────────────────────────────────────────────────── */
 
+/** Destruye las DataTables de un contenedor antes de volver a dibujarlo */
+VC.destruirTablas = function (el) {
+    $(el).find('table').each(function () {
+        if ($.fn.DataTable.isDataTable(this)) $(this).DataTable().destroy();
+    });
+};
+
 /** El idioma que usaban Rendición y Cheques recibidos */
 VC.idiomaTabla = {
     lengthMenu: 'Mostrar _MENU_ registros por página',

@@ -1,8 +1,10 @@
-
 <?php
-// /599/reporte/class/ReporteRemitos.php
-
-class ReporteRemitos {
+/**
+ * Reporte599
+ * El reporte mensual de remitos 599 contra la venta (base apps). Es lo que
+ * era class/ReporteRemitos.php.
+ */
+class Reporte599 {
     
     private $conn;
     
