@@ -74,5 +74,10 @@ sort($borra);
 chequear('Borra justo los 4 de Finanzas de la equivalencia', $finanViejos, $borra);
 chequear('No nombra el item de Direccion en lo que borra', false,
     strpos($vj[1] ?? '', 'direc.item.ventas_sucursales_reporte_remitos_599') !== false);
-chequear('Solo con el modulo nuevo prendido', true,
-    strpos($baja, "codigo = 'VALORES_COBRANZAS_599' AND activo = 1") !== false);
+chequear('Solo si existen el modulo y el item nuevo de Finanzas', true,
+    strpos($baja, "FROM dbo.FP_MODULOS WHERE codigo = 'VALORES_COBRANZAS_599')") !== false
+    && strpos($baja, "FROM dbo.FP_PERMISOS WHERE clave = 'finan.item.valores_y_cobranzas_599')") !== false);
+chequear('La baja no exige el modulo prendido (va apagado, como Cashflow e IE)', false,
+    strpos($baja, 'activo = 1') !== false);
+chequear('El README no manda prender el modulo', false,
+    strpos(file_get_contents(__DIR__ . '/../README-599.md'), 'SET activo = 1') !== false);

@@ -3,8 +3,8 @@
    ----------------------------------------------------------------------------
    Base   : apps (la de Gestionusuarios: FP_PERMISOS, FP_ROL_PERMISO,
             FP_USUARIO_PERMISO)
-   Orden  : 2 de 2. Se corre DESPUES de publicar el codigo, prender el modulo
-            y verificar con un usuario de cada perfil (README-599.md, "Para
+   Orden  : 2 de 2. Se corre DESPUES de publicar el codigo y verificar con
+            un usuario de cada perfil (README-599.md, "Para
             pasar a produccion", paso 5).
    ----------------------------------------------------------------------------
    COMO SE CORRE
@@ -30,9 +30,11 @@
    NO borra direc.item.ventas_sucursales_reporte_remitos_599: el item de
    Direccion sigue, ahora apuntando a /finanzas/599/?tab=reporte.
 
-   GUARDA: no hace nada si el modulo VALORES_COBRANZAS_599 no existe o esta
-   apagado (activo = 0): sin la app nueva publicada y prendida, borrar los
-   items viejos dejaria a sus usuarios sin acceso.
+   GUARDA: no hace nada si no existen el modulo VALORES_COBRANZAS_599 o el
+   item nuevo finan.item.valores_y_cobranzas_599 (es decir, si no se corrio
+   599_permisos.sql): borrar los items viejos dejaria a sus usuarios sin
+   acceso. No mira activo: el modulo va apagado, como Cashflow e IE, y se
+   entra desde el item de FINAN.
 
    Reejecutable: si los items ya no estan, no hace nada.
 
@@ -51,9 +53,10 @@ IF @SOLO_MOSTRAR = 1
 ELSE
     PRINT '*** @SOLO_MOSTRAR = 0: se borra lo listado. ***';
 
-IF NOT EXISTS (SELECT 1 FROM dbo.FP_MODULOS WHERE codigo = 'VALORES_COBRANZAS_599' AND activo = 1)
+IF NOT EXISTS (SELECT 1 FROM dbo.FP_MODULOS WHERE codigo = 'VALORES_COBRANZAS_599')
+   OR NOT EXISTS (SELECT 1 FROM dbo.FP_PERMISOS WHERE clave = 'finan.item.valores_y_cobranzas_599')
 BEGIN
-    PRINT 'ERROR: el modulo VALORES_COBRANZAS_599 no existe o esta apagado. Primero 599_permisos.sql, publicar y prenderlo. No se hace nada.';
+    PRINT 'ERROR: no existen el modulo VALORES_COBRANZAS_599 o el item finan.item.valores_y_cobranzas_599. Primero 599_permisos.sql. No se hace nada.';
     RETURN;
 END
 
