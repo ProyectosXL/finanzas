@@ -1,0 +1,130 @@
+/**
+ * 599-comun.js
+ * Lo que comparten todas las pestañas: el pedido al servidor, el escape del
+ * HTML, el formato de números y la exportación a Excel.
+ *
+ * FORMATO: se respeta el de cada pantalla vieja. Las que usaban 'de-De' y las
+ * que usaban 'es-AR' dan lo mismo (punto de miles, sin decimales), pero se
+ * dejan las dos funciones para que cada pestaña diga cuál usaba.
+ */
+'use strict';
+
+var VC = window.VC || {};
+window.VC = VC;
+
+VC.tabs = VC.tabs || {};
+
+/* ── Pedidos ─────────────────────────────────────────────────────────────── */
+
+/**
+ * POST con FormData; devuelve el JSON con _status. Los arreglos van como
+ * clave[]=valor. Las negativas del servidor (401, 403, 422, 500) también
+ * vienen en JSON con success = false y message.
+ */
+VC.post = async function (url, datos) {
+    var fd = new FormData();
+
+    Object.keys(datos || {}).forEach(function (k) {
+        var v = datos[k];
+
+        if (Array.isArray(v)) {
+            v.forEach(function (x) { fd.append(k + '[]', x); });
+        } else if (v !== undefined && v !== null) {
+            fd.append(k, v);
+        }
+    });
+
+    var r;
+
+    try {
+        r = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' });
+    } catch (e) {
+        return { success: false, _status: 0, message: 'No se pudo conectar con el servidor.' };
+    }
+
+    var texto = await r.text();
+
+    try {
+        var json = JSON.parse(texto);
+        json._status = r.status;
+        return json;
+    } catch (e) {
+        return { success: false, _status: r.status, message: 'Respuesta inválida del servidor (' + r.status + ').' };
+    }
+};
+
+/** Muestra la negativa del servidor. Con 401 avisa que hay que volver a entrar. */
+VC.mostrarError = function (r, titulo) {
+    var msg = (r && r.message) ? r.message : 'Ocurrió un error inesperado.';
+
+    if (r && r._status === 401) {
+        titulo = 'La sesión expiró';
+    } else if (r && r._status === 403) {
+        titulo = 'Sin permiso';
+    }
+
+    return Swal.fire({ icon: 'error', title: titulo || 'Error', text: msg });
+};
+
+/** Mensaje de error dentro de un contenedor (para las cargas de datos) */
+VC.errorEn = function (el, r) {
+    el.innerHTML = '<div class="vc-error"><i class="bi bi-exclamation-octagon"></i> '
+        + VC.esc(r && r.message ? r.message : 'No se pudieron cargar los datos.') + '</div>';
+};
+
+VC.cargando = '<div class="vc-cargando"><div class="vc-spinner"></div></div>';
+
+/* ── Formato ─────────────────────────────────────────────────────────────── */
+
+VC.esc = function (s) {
+    return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+};
+
+/** Número entero con punto de miles, como el toLocaleString('de-De') de las pantallas viejas */
+VC.deDe = function (n) {
+    return Number(n).toLocaleString('de-De', { style: 'decimal', maximumFractionDigits: 0, minimumFractionDigits: 0 });
+};
+
+/** Lo mismo con 'es-AR', para las pantallas que lo usaban */
+VC.esAR = function (n) {
+    return Number(n).toLocaleString('es-AR', { style: 'decimal', maximumFractionDigits: 0, minimumFractionDigits: 0 });
+};
+
+/** La fecha de hoy como AAAA-MM-DD, armada como en cargaCobranza.js */
+VC.hoy = function () {
+    var date = new Date();
+    var y = date.toLocaleString('default', { year: 'numeric' });
+    var m = date.toLocaleString('default', { month: '2-digit' });
+    var d = date.toLocaleString('default', { day: '2-digit' });
+    return y + '-' + m + '-' + d;
+};
+
+/* ── Excel ───────────────────────────────────────────────────────────────── */
+
+/**
+ * Exporta una tabla con table2excel, con las mismas opciones que usaba cada
+ * pantalla vieja. Antes copia el valor de los input number al atributo, como
+ * hacían todas.
+ */
+VC.exportar = function (selector, opciones) {
+    $('input[type=number]').each(function () {
+        this.setAttribute('value', $(this).val());
+    });
+
+    $(selector).table2excel($.extend({ exclude: '.noExl', fileext: '.xls' }, opciones));
+};
+
+/* ── DataTables ──────────────────────────────────────────────────────────── */
+
+/** El idioma que usaban Rendición y Cheques recibidos */
+VC.idiomaTabla = {
+    lengthMenu: 'Mostrar _MENU_ registros por página',
+    zeroRecords: 'No se encontraron resultados',
+    info: 'Mostrando página _PAGE_ de _PAGES_',
+    infoEmpty: 'No hay registros disponibles',
+    infoFiltered: '(filtrado de _MAX_ registros totales)',
+    search: 'Buscar:',
+    paginate: { first: 'Primero', last: 'Último', next: 'Siguiente', previous: 'Anterior' }
+};
