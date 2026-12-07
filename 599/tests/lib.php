@@ -75,6 +75,19 @@ class Pruebas {
         return self::chequear($nombre, 'que lance una excepcion', 'no lanzo');
     }
 
+    /** Como chequearLanza, pero alcanza con que el mensaje CONTENGA el texto */
+    public static function chequearLanzaCon($nombre, $fn, $fragmento) {
+        try {
+            $fn();
+        } catch (Throwable $e) {
+            $msg = $e->getMessage();
+
+            return self::chequear($nombre, $fragmento, strpos($msg, $fragmento) !== false ? $fragmento : $msg);
+        }
+
+        return self::chequear($nombre, 'que lance una excepcion', 'no lanzo');
+    }
+
     private static function mostrar($v) {
         if (is_array($v)) {
             return preg_replace('/\s+/', ' ', var_export($v, true));
@@ -117,4 +130,8 @@ function chequear($nombre, $esperado, $obtenido) {
 
 function chequearLanza($nombre, $fn, $mensajeEsperado = null) {
     return Pruebas::chequearLanza($nombre, $fn, $mensajeEsperado);
+}
+
+function chequearLanzaCon($nombre, $fn, $fragmento) {
+    return Pruebas::chequearLanzaCon($nombre, $fn, $fragmento);
 }
