@@ -345,7 +345,7 @@ BEGIN
     BEGIN
         INSERT INTO dbo.FP_PERMISOS (modulo_id, clave, nombre, descripcion)
         SELECT m.id, @ITEM_NUEVO, N'Valores y Cobranzas 599',
-               N'[Valores y Cobranzas 599] Composición y carga de cobranzas, rendición, cheques recibidos y remitos 599'
+               N'[Valores y Cobranzas] Composición y carga de cobranzas, rendición, cheques recibidos y remitos 599'
         FROM dbo.FP_MODULOS m WHERE m.codigo = 'FINAN';
         PRINT 'Creado el item finan.item.valores_y_cobranzas_599.';
     END
