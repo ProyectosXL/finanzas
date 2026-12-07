@@ -158,6 +158,7 @@ Pensado para que funcione igual: los mismos datos, cuentas, totales y exportacio
 - **Todas las consultas van con parámetros.** Antes un nombre con apóstrofo rompía el SQL. Se verificó contra la base, solo con `SELECT`, que cada lectura devuelve las mismas filas que la consulta vieja.
 - **Los errores de base se muestran** como mensaje en la pantalla. Antes eran un `die()` o una pantalla vacía. Grabar el cobro, asociar un cheque y rendir ahora avisan si fallan; antes algunas fallaban en silencio.
 - **Las fechas mal formadas** en los filtros de Cheques y Detalle se reemplazan por la del defecto, en vez de hacer fallar la consulta.
+- **Editar cheque** muestra y graba el monto real del cheque y su fecha. Antes le sacaba los puntos al valor de la base (`1500.00` pasaba a `150000`) y la fecha arrancaba en la de hoy. El monto lo interpreta el servidor (`Cobro599::montoDeCheque`).
 - **Rendir** espera la respuesta antes de decir "Guardada".
 - **Detalle**: un remito sin estado muestra la celda vacía, en vez de correr las columnas.
 - **Toda salida al HTML se escapa** en el JS.
@@ -168,7 +169,7 @@ Pensado para que funcione igual: los mismos datos, cuentas, totales y exportacio
 
 No se arreglaron, para no cambiar el funcionamiento:
 
-- **Editar cheque**: el modal le saca los puntos al monto que viene de la base, así que `1500.00` aparece como `150000`. La fecha arranca en la de hoy, no en la del cheque. Al grabar, el número de cheque pierde los ceros a la izquierda, porque la consulta vieja lo mandaba como número; se conserva igual.
+- **Editar cheque**: al grabar, el número de cheque pierde los ceros a la izquierda, porque la consulta vieja lo mandaba como número; se conserva igual.
 - **Rendición** pisa `fecha_cobro` con la fecha de rendición (pedido explícito: se mantiene).
 - **Sin transacción**: el cobro, sus cheques y sus remitos se graban en pasos separados. Si uno falla a mitad de camino, queda grabado lo anterior.
 - **Tablas paginadas**: en Rendición y Pendientes, "seleccionar todos" y los totales ven solo la página visible de DataTables.

@@ -208,6 +208,85 @@ class Cobro599 {
     }
 
     /* ================================================================
+       Edicion de un cheque ya cargado
+       ================================================================ */
+
+    /**
+     * El cheque como lo muestra el modal de edicion: el monto con su valor
+     * real en formato de pantalla ("$1.500", o "$1.500,50" si tiene
+     * centavos) y la fecha del cheque.
+     *
+     * Antes el modal recibia el monto como lo da la base ("1500.00") y le
+     * sacaba "$" y ".", asi que mostraba y grababa 150000; y la fecha
+     * arrancaba en la de hoy.
+     *
+     * @param array $fila Una fila de sj_administracion_cheques
+     * @return array {id, banco, num_cheque, monto, fecha}
+     */
+    public static function chequeParaEditar(array $fila) {
+        $fecha = $fila['fecha_cheque'] ?? null;
+
+        if ($fecha instanceof DateTimeInterface) {
+            $fecha = $fecha->format('Y-m-d');
+        } else {
+            $fecha = substr(trim((string) $fecha), 0, 10);
+        }
+
+        return [
+            'id' => (int) $fila['id'],
+            'banco' => (string) $fila['banco'],
+            'num_cheque' => (string) $fila['num_cheque'],
+            'monto' => self::montoTexto($fila['monto']),
+            'fecha' => $fecha
+        ];
+    }
+
+    /**
+     * Un monto de la base ("1500.00") en formato de pantalla: "$1.500", con
+     * ",50" solo si tiene centavos.
+     */
+    public static function montoTexto($monto) {
+        $centavos = (int) round(((float) $monto) * 100);
+        $texto = '$' . number_format(intdiv($centavos, 100), 0, ',', '.');
+
+        return $centavos % 100 ? $texto . ',' . sprintf('%02d', $centavos % 100) : $texto;
+    }
+
+    /**
+     * El monto que escribio el usuario en el modal, a como se graba.
+     *
+     * Acepta lo que muestra la pantalla ("$1.500", "$1.500,50"), digitos
+     * ("1500") y el valor de la base ("1500.00"). El punto es separador de
+     * miles, salvo que tenga uno o dos decimales despues (el de la base).
+     *
+     * @return string "1500" o "1500.50", listo para la columna decimal(10,2)
+     * @throws InvalidArgumentException si no es un monto valido
+     */
+    public static function montoDeCheque($texto) {
+        $v = str_replace(['$', ' '], '', trim((string) $texto));
+
+        if (preg_match('/^\d+\.\d{1,2}$/', $v)) {
+            list($entero, $dec) = explode('.', $v);
+        } elseif (preg_match('/^\d{1,3}(?:\.\d{3})*(?:,(\d{1,2}))?$/', $v) || preg_match('/^\d+(?:,(\d{1,2}))?$/', $v)) {
+            $partes = explode(',', str_replace('.', '', $v));
+            $entero = $partes[0];
+            $dec = $partes[1] ?? '';
+        } else {
+            throw new InvalidArgumentException('El monto ingresado no es válido (' . $texto . ').');
+        }
+
+        $entero = ltrim($entero, '0');
+        $entero = $entero === '' ? '0' : $entero;
+        $dec = str_pad($dec, 2, '0');
+
+        if ($dec === '00') {
+            return $entero;
+        }
+
+        return $entero . '.' . $dec;
+    }
+
+    /* ================================================================
        Validacion del cobro
        ================================================================ */
 

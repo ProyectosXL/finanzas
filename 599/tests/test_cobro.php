@@ -106,3 +106,26 @@ chequearLanzaCon('Cheques que no suman lo cobrado en cheques', function () use (
 chequearLanzaCon('Importe en cheques sin cheques', function () use ($base, $detalle) {
     Cobro599::validar(array_merge($base, ['idCheques' => []]), $detalle, []);
 }, 'La suma de los cheques');
+
+seccion('Editar cheque: el monto real y la fecha del cheque');
+$fila = ['id' => 4131, 'banco' => '7', 'num_cheque' => '123', 'monto' => '1500.00',
+    'fecha_cheque' => new DateTime('2027-01-13')];
+$ed = Cobro599::chequeParaEditar($fila);
+chequear('1500.00 se muestra $1.500 (no 150000)', '$1.500', $ed['monto']);
+chequear('La fecha es la del cheque, no la de hoy', '2027-01-13', $ed['fecha']);
+chequear('Fecha que llega como texto', '2027-01-13', Cobro599::chequeParaEditar(array_merge($fila, ['fecha_cheque' => '2027-01-13 00:00:00']))['fecha']);
+chequear('Monto grande', '$620.000', Cobro599::montoTexto('620000.00'));
+chequear('Con centavos se muestran', '$1.500,50', Cobro599::montoTexto('1500.50'));
+chequear('Lo que muestra el modal se graba igual: $1.500', '1500', Cobro599::montoDeCheque('$1.500'));
+chequear('Ida y vuelta: 1500.00 -> pantalla -> se graba 1500', '1500', Cobro599::montoDeCheque(Cobro599::montoTexto('1500.00')));
+chequear('Ida y vuelta con centavos', '1500.50', Cobro599::montoDeCheque(Cobro599::montoTexto('1500.50')));
+chequear('El valor de la base no se multiplica por 100', '1500', Cobro599::montoDeCheque('1500.00'));
+chequear('Digitos solos', '2000', Cobro599::montoDeCheque('2000'));
+chequear('Miles con punto', '1250000', Cobro599::montoDeCheque('$1.250.000'));
+chequear('Coma decimal', '1500.50', Cobro599::montoDeCheque('1.500,5'));
+chequearLanzaCon('Texto no es monto', function () {
+    Cobro599::montoDeCheque('abc');
+}, 'no es válido');
+chequearLanzaCon('Negativo no es monto', function () {
+    Cobro599::montoDeCheque('-100');
+}, 'no es válido');

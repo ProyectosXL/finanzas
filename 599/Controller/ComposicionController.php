@@ -104,15 +104,9 @@ try {
                 vcError('No existe el cheque ' . $id . '.', 404);
             }
 
-            $c = $filas[0];
-
-            vcOk(['cheque' => [
-                'id' => (int) $c['id'],
-                'banco' => (string) $c['banco'],
-                // Como texto, tal como venia: la pantalla le saca "$" y "."
-                'monto' => (string) $c['monto'],
-                'num_cheque' => (string) $c['num_cheque']
-            ]]);
+            // El monto con su valor real en formato de pantalla y la fecha
+            // del cheque (antes: 1500.00 se mostraba 150000 y la fecha era hoy)
+            vcOk(['cheque' => Cobro599::chequeParaEditar($filas[0])]);
             break;
 
         case 'registrarCheque':
@@ -161,15 +155,15 @@ try {
                 vcError('Elegí el banco emisor del cheque ' . $id . '.', 422);
             }
 
-            if (!ctype_digit($monto)) {
-                vcError('El monto ingresado no es válido.', 422);
-            }
+            // El monto como lo muestra el modal ("$1.500"); lanza
+            // InvalidArgumentException (422) si no es un monto
+            $monto = Cobro599::montoDeCheque($monto);
 
             if (Consultas599::fecha($fecha, '') === '') {
                 vcError('La fecha del cheque ' . $id . ' no es válida.', 422);
             }
 
-            $remitos->actualizarCheque((int) $id, $nro, (int) $banco, (int) $monto, $fecha);
+            $remitos->actualizarCheque((int) $id, $nro, (int) $banco, $monto, $fecha);
 
             vcOk();
             break;

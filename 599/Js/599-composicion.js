@@ -599,17 +599,18 @@
                 continue;
             }
 
+            // El monto llega con su valor real ya en formato de pantalla
+            // ("$1.500") y la fecha es la del cheque. Antes se le sacaban
+            // "$" y "." al valor de la base (1500.00 pasaba a 150000) y la
+            // fecha arrancaba en la de hoy.
             var cheque = r.cheque;
-            // Tal cual la pantalla vieja: al monto se le sacan "$" y ".", y
-            // la fecha arranca en hoy (no en la del cheque). Ver el README.
-            var montoLimpio = cheque.monto.toString().replace(/[$.]/g, '');
 
             tbody.insertAdjacentHTML('beforeend', '<tr class="fila-editar" data-id="' + VC.esc(cheque.id) + '">'
                 + '<td class="centro" style="width:40px">' + VC.esc(cheque.id) + '</td>'
                 + '<td class="centro"><select class="form-select sel-banco" style="width:220px">' + opcionesBanco(bancos, cheque.banco) + '</select></td>'
-                + '<td class="centro"><input type="text" class="form-control monto-cheque" style="width:120px" value="' + VC.esc(montoLimpio) + '"></td>'
+                + '<td class="centro"><input type="text" class="form-control monto-cheque" style="width:120px" value="' + VC.esc(cheque.monto) + '"></td>'
                 + '<td class="centro"><input type="text" class="form-control nro-cheque" style="width:120px" value="' + VC.esc(cheque.num_cheque) + '"></td>'
-                + '<td class="centro"><input type="date" class="form-control fecha-cheque" style="width:150px" value="' + VC.hoy() + '"></td>'
+                + '<td class="centro"><input type="date" class="form-control fecha-cheque" style="width:150px" value="' + VC.esc(cheque.fecha) + '"></td>'
                 + '</tr>');
         }
 
@@ -624,18 +625,14 @@
 
         for (var i = 0; i < filas.length; i++) {
             var fila = filas[i];
-            var monto = parseInt(fila.querySelector('.monto-cheque').value.toString().replace(/[$.]/g, ''));
 
-            if (isNaN(monto) || monto < 0) {
-                Swal.fire({ icon: 'error', title: 'Error', text: 'El monto ingresado no es válido' });
-                continue;
-            }
-
+            // El monto va como esta en pantalla ("$1.500"): lo interpreta y
+            // valida el servidor (Cobro599::montoDeCheque)
             var r = await VC.post(URL, {
                 action: 'actualizarCheque',
                 id: fila.getAttribute('data-id'),
                 banco: fila.querySelector('.sel-banco').value,
-                monto: monto,
+                monto: fila.querySelector('.monto-cheque').value,
                 nroCheque: fila.querySelector('.nro-cheque').value,
                 fechaCheque: fila.querySelector('.fecha-cheque').value
             });
@@ -780,8 +777,11 @@
             // Modal de edición
             $id('vcBtnActualizarCheques').addEventListener('click', actualizarCheques);
             $($id('vcTablaChequesEditar')).on('change', '.monto-cheque', function () {
-                // calcularUpdateMontoCheque: convertirValor + descontarSaldo
-                this.value = '$' + parseNumber(this.value);
+                // calcularUpdateMontoCheque: formato de pantalla + descontarSaldo.
+                // Si tiene centavos (",50") se deja como esta.
+                if (this.value.indexOf(',') === -1) {
+                    this.value = '$' + parseNumber(this.value.replace(/[$.]/g, ''));
+                }
                 descontarSaldo(true);
             });
 

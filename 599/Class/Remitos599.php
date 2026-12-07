@@ -390,7 +390,7 @@ class Remitos599 {
      * @param int $id
      * @param string $nroCheque Solo digitos
      * @param int $banco
-     * @param int $monto
+     * @param string $monto "1500" o "1500.50" (Cobro599::montoDeCheque)
      * @param string $fechaCheque AAAA-MM-DD
      */
     public function actualizarCheque ($id, $nroCheque, $banco, $monto, $fechaCheque){
@@ -401,7 +401,7 @@ class Remitos599 {
         $stmt = sqlsrv_query($cid, $sql, [
             Consultas599::texto(self::numeroComoSql($nroCheque)),
             Consultas599::texto((int) $banco),
-            (int) $monto,
+            Consultas599::texto($monto),
             Consultas599::texto($fechaCheque),
             (int) $id
         ]);
