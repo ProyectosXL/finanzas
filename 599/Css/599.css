@@ -162,3 +162,96 @@ body {
     .vc-topbar, .vc-content { padding-left: 16px; padding-right: 16px; }
     .vc-tabs { padding: 0 16px; }
 }
+
+/* ============================================================
+   Diálogos (SweetAlert con VC.dialogo)
+   ============================================================ */
+.vc-swal {
+    font-family: var(--vc-sans);
+    border-radius: 14px;
+    padding: 28px 28px 22px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, .18);
+}
+.vc-swal .swal2-icon { font-size: .8em; margin: 4px auto 14px; }
+.vc-swal-titulo {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--vc-text);
+    padding: 0;
+}
+.vc-swal-cuerpo {
+    font-size: .92rem;
+    color: var(--vc-muted);
+    margin: 10px 0 0;
+    line-height: 1.5;
+}
+.vc-swal-resumen {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 16px;
+    margin: 16px 0 6px;
+    padding: 14px 16px;
+    background: var(--vc-section);
+    border: 1px solid var(--vc-border);
+    border-radius: var(--vc-radius);
+    text-align: left;
+}
+.vc-swal-resumen dt { font-weight: 500; color: var(--vc-muted); margin: 0; }
+.vc-swal-resumen dd {
+    margin: 0;
+    font-family: var(--vc-mono);
+    font-weight: 500;
+    color: var(--vc-text);
+    text-align: right;
+}
+.vc-swal-nota { margin-top: 12px; font-size: .85rem; }
+.vc-swal-acciones { gap: 10px; margin-top: 22px; width: 100%; justify-content: flex-end; }
+.vc-swal-acciones .btn { min-width: 120px; font-weight: 600; border-radius: var(--vc-radius-sm); }
+.vc-swal-validacion {
+    background: #fdecea;
+    color: var(--vc-negative);
+    border-radius: var(--vc-radius-sm);
+    font-size: .88rem;
+    margin: 14px 0 0;
+}
+.vc-swal-sub { font-size: .92rem; }
+.vc-swal-sub strong { color: var(--vc-text); }
+/* El resumen en una fila, para los diálogos anchos */
+.vc-swal-resumen.en-linea { display: flex; flex-wrap: wrap; gap: 6px 28px; justify-content: flex-start; }
+.vc-swal-resumen.en-linea > div { display: flex; flex-direction: column; gap: 2px; }
+.vc-swal-resumen.en-linea dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+.vc-swal-resumen.en-linea dd { text-align: left; }
+.vc-swal-tabla {
+    max-height: 50vh; overflow: auto; margin-top: 14px;
+    border: 1px solid var(--vc-border); border-radius: var(--vc-radius);
+    text-align: left; font-size: .85rem;
+}
+.vc-swal-tabla thead th {
+    position: sticky; top: 0; background: var(--vc-section); z-index: 1;
+    font-size: .72rem; font-weight: 600; color: var(--vc-muted); letter-spacing: .05em; white-space: nowrap;
+}
+.vc-swal-tabla td { color: var(--vc-text); white-space: nowrap; }
+
+/* ── Filas que abren un detalle ── */
+.vc-fila-click { cursor: pointer; }
+.vc-num { font-family: var(--vc-mono); white-space: nowrap; }
+
+/* ── Modales de Bootstrap (cheques) con el mismo estilo que los diálogos ── */
+.vc-modal .modal-content {
+    font-family: var(--vc-sans);
+    border: none;
+    border-radius: 14px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, .18);
+}
+.vc-modal .modal-header { border-bottom: 1px solid var(--vc-border); padding: 18px 24px; }
+.vc-modal .modal-title { font-size: 1.15rem; font-weight: 700; color: var(--vc-text); display: flex; gap: 10px; align-items: center; }
+.vc-modal .modal-title i { color: var(--vc-accent); }
+.vc-modal .modal-body { padding: 20px 24px; }
+.vc-modal .modal-footer { border-top: 1px solid var(--vc-border); padding: 14px 24px; gap: 10px; }
+.vc-modal .modal-footer .btn { min-width: 120px; font-weight: 600; border-radius: var(--vc-radius-sm); margin: 0; }
+.vc-modal-etiqueta { font-size: 11px; font-weight: 600; color: var(--vc-muted); text-transform: uppercase; letter-spacing: .06em; }
+.vc-modal-saldo {
+    max-width: 220px;
+    font-family: var(--vc-mono); font-weight: 600;
+    background: var(--vc-section) !important;
+}

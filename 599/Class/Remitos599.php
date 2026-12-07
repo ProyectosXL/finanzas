@@ -315,6 +315,55 @@ class Remitos599 {
 
     }
 
+    /**
+     * Rendiciones realizadas: los cobros rendidos entre dos dias, de un
+     * usuario o de todos ($usuario vacio). Al rendir, rendirCobro() pisa
+     * fecha_cobro con la fecha y hora de la rendicion: el rango es sobre esa.
+     * Las fechas van como AAAAMMDD, que SQL Server lee igual con cualquier
+     * idioma (AAAA-MM-DD en datetime depende del SET LANGUAGE).
+     *
+     * @param string $desde AAAA-MM-DD
+     * @param string $hasta AAAA-MM-DD, incluido entero
+     * @param string $usuario
+     * @return array
+     */
+    public function traerRendiciones ($desde, $hasta, $usuario = ''){
+
+        $cid = $this->cid();
+
+        $sql = "SELECT id, cod_client, nombre_cliente, importe_efectivo, importe_cheque, importe_deposito,
+                       importe_dolares, cotizacion_dolar, importe_total, fecha_cobro, user_rinde, user_cobro
+                FROM sj_administracion_cobros
+                WHERE rendido = 1
+                  AND fecha_cobro >= CAST(? AS date)
+                  AND fecha_cobro < DATEADD(day, 1, CAST(? AS date))
+                  AND (? = '' OR user_rinde = ?)
+                ORDER BY fecha_cobro DESC, id DESC";
+
+        $usuario = Consultas599::texto(trim((string) $usuario));
+
+        return $this->filas($cid, $sql, [
+            Consultas599::texto(str_replace('-', '', $desde)),
+            Consultas599::texto(str_replace('-', '', $hasta)),
+            $usuario,
+            $usuario
+        ]);
+
+    }
+
+    /** Los usuarios que alguna vez rindieron, para el filtro de Rendiciones realizadas */
+    public function usuariosQueRindieron (){
+
+        $cid = $this->cid();
+
+        $sql = "SELECT DISTINCT user_rinde FROM sj_administracion_cobros
+                WHERE rendido = 1 AND user_rinde IS NOT NULL AND user_rinde <> ''
+                ORDER BY user_rinde";
+
+        return array_column($this->filas($cid, $sql), 'user_rinde');
+
+    }
+
     public function asignarCobroPorCheque ($idCobro,$idCheque){
 
         $cid = $this->cid();

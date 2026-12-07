@@ -28,6 +28,7 @@ $esperado = [
         'listar' => ['599.tab.rendicion'],
         'rendir' => ['599.tab.rendicion', '599.rendir'],
     ],
+    'Rendiciones' => ['listar' => ['599.tab.rendiciones']],
     'Cheques' => ['listar' => ['599.tab.cheques']],
     'Detalle' => ['listar' => ['599.tab.detalle']],
     'Reporte' => ['datos' => ['599.tab.reporte']],

@@ -172,7 +172,7 @@ $puedeEditarCheques = Auth599::puedeAccion('Composicion', 'actualizarCheque');
 </section>
 
 <!-- ============ Modal: carga de cheques ============ -->
-<div class="modal fade" id="vcModalCheques" tabindex="-1" aria-labelledby="vcModalChequesTitulo" aria-hidden="true">
+<div class="modal fade vc-modal" id="vcModalCheques" tabindex="-1" aria-labelledby="vcModalChequesTitulo" aria-hidden="true">
     <div class="modal-dialog modal-xl">
         <div class="modal-content">
             <div class="modal-header">
@@ -181,8 +181,8 @@ $puedeEditarCheques = Auth599::puedeAccion('Composicion', 'actualizarCheque');
             </div>
             <div class="modal-body">
                 <div class="d-flex align-items-center gap-2 mb-3">
-                    <strong>Saldo a cobrar:</strong>
-                    <input type="text" class="form-control" style="max-width: 220px" readonly id="vcModalSaldo">
+                    <span class="vc-modal-etiqueta">Saldo a cobrar</span>
+                    <input type="text" class="form-control vc-modal-saldo" readonly id="vcModalSaldo">
                 </div>
                 <table class="table table-striped table-bordered vc-tabla vc-cheques-tabla">
                     <thead><tr><th>NRO. INTERNO</th><th>BANCO EMISOR</th><th>MONTO</th><th>NRO. CHEQUE</th><th>FECHA COBRO</th><th></th></tr></thead>
@@ -190,7 +190,7 @@ $puedeEditarCheques = Auth599::puedeAccion('Composicion', 'actualizarCheque');
                 </table>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-danger" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i> Cancelar</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
                 <button type="button" class="btn btn-primary" id="vcBtnRegistrarCheques"><i class="bi bi-check-lg"></i> Cargar</button>
             </div>
         </div>
@@ -198,7 +198,7 @@ $puedeEditarCheques = Auth599::puedeAccion('Composicion', 'actualizarCheque');
 </div>
 
 <!-- ============ Modal: edicion de cheques ============ -->
-<div class="modal fade" id="vcModalEditarCheques" tabindex="-1" aria-labelledby="vcModalEditarTitulo" aria-hidden="true">
+<div class="modal fade vc-modal" id="vcModalEditarCheques" tabindex="-1" aria-labelledby="vcModalEditarTitulo" aria-hidden="true">
     <div class="modal-dialog modal-xl">
         <div class="modal-content">
             <div class="modal-header">
@@ -207,8 +207,8 @@ $puedeEditarCheques = Auth599::puedeAccion('Composicion', 'actualizarCheque');
             </div>
             <div class="modal-body">
                 <div class="d-flex align-items-center gap-2 mb-3">
-                    <strong>Saldo a cobrar:</strong>
-                    <input type="text" class="form-control" style="max-width: 220px" readonly id="vcModalUpdateChequesSaldo">
+                    <span class="vc-modal-etiqueta">Saldo a cobrar</span>
+                    <input type="text" class="form-control vc-modal-saldo" readonly id="vcModalUpdateChequesSaldo">
                 </div>
                 <table class="table table-striped table-bordered vc-tabla vc-cheques-tabla">
                     <thead><tr><th>NRO. INTERNO</th><th>BANCO EMISOR</th><th>MONTO</th><th>NRO. CHEQUE</th><th>FECHA COBRO</th></tr></thead>
@@ -216,7 +216,7 @@ $puedeEditarCheques = Auth599::puedeAccion('Composicion', 'actualizarCheque');
                 </table>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-danger" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i> Cancelar</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
                 <button type="button" class="btn btn-primary" id="vcBtnActualizarCheques"><i class="bi bi-check-lg"></i> Actualizar</button>
             </div>
         </div>

@@ -81,6 +81,9 @@ class Auth599 {
             'listar' => ['599.tab.rendicion'],
             'rendir' => ['599.tab.rendicion', self::RENDIR],
         ],
+        'Rendiciones' => [
+            'listar' => ['599.tab.rendiciones'],
+        ],
         'Cheques' => [
             'listar' => ['599.tab.cheques'],
         ],

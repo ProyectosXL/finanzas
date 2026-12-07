@@ -17,6 +17,7 @@ class Menu {
     private static $pestanas = [
         ['tab' => 'composicion', 'nombre' => 'Composición de cobro',    'icono' => 'bi-cash-coin',      'permiso' => '599.tab.composicion'],
         ['tab' => 'rendicion',   'nombre' => 'Rendición de cobranzas',  'icono' => 'bi-check2-circle',  'permiso' => '599.tab.rendicion'],
+        ['tab' => 'rendiciones', 'nombre' => 'Rendiciones realizadas',  'icono' => 'bi-clock-history',  'permiso' => '599.tab.rendiciones'],
         ['tab' => 'cheques',     'nombre' => 'Cheques recibidos',       'icono' => 'bi-bank',           'permiso' => '599.tab.cheques'],
         ['tab' => 'detalle',     'nombre' => 'Detalle de remitos 599',  'icono' => 'bi-card-text',      'permiso' => '599.tab.detalle'],
         ['tab' => 'reporte',     'nombre' => 'Reporte de remitos 599',  'icono' => 'bi-graph-up-arrow', 'permiso' => '599.tab.reporte']
