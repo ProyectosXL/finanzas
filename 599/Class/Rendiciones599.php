@@ -49,9 +49,13 @@ class Rendiciones599 {
             $g =& $grupos[$clave];
             $hora = $fecha ? $fecha->format('H:i') : '';
 
+            $original = $f['fecha_cobro_original'] ?? null;
+
             $cobro = [
                 'id' => (string) $f['id'],
                 'hora' => $hora,
+                // Cuando se cargo el cobro (vacio si la columna no existe)
+                'fechaCobro' => $original instanceof DateTime ? $original->format('Y-m-d H:i') : '',
                 'cliente' => trim((string) $f['nombre_cliente']),
                 'codCliente' => trim((string) $f['cod_client']),
                 'cobro' => trim((string) $f['user_cobro']),

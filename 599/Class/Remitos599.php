@@ -30,6 +30,9 @@ class Remitos599 {
     /** La conexion a central, una sola por objeto (ver cid()) */
     private $cid = null;
 
+    /** Si existe sj_administracion_cobros.fecha_cobro_original (ver tieneFechaCobroOriginal()) */
+    private $fechaOriginal = null;
+
     function __construct(){
 
         require_once __DIR__.'/../../class/conexion.php';
@@ -331,8 +334,15 @@ class Remitos599 {
 
         $cid = $this->cid();
 
+        // La fecha y hora del cobro: la columna nueva si ya se corrio el
+        // script, y si no, vacia (la pestana muestra "—")
+        $fechaOriginal = $this->tieneFechaCobroOriginal()
+            ? 'fecha_cobro_original'
+            : 'CAST(NULL AS datetime) AS fecha_cobro_original';
+
         $sql = "SELECT id, cod_client, nombre_cliente, importe_efectivo, importe_cheque, importe_deposito,
-                       importe_dolares, cotizacion_dolar, importe_total, fecha_cobro, user_rinde, user_cobro
+                       importe_dolares, cotizacion_dolar, importe_total, fecha_cobro, user_rinde, user_cobro, "
+                . $fechaOriginal . "
                 FROM sj_administracion_cobros
                 WHERE rendido = 1
                   AND fecha_cobro >= CAST(? AS date)
@@ -348,6 +358,25 @@ class Remitos599 {
             $usuario,
             $usuario
         ]);
+
+    }
+
+    /**
+     * Si ya se corrio sql/599_fecha_cobro_original.sql. La columna guarda la
+     * fecha y hora en que se cargo el cobro, porque Rendir pisa fecha_cobro
+     * con la de la rendicion (y Caja de Directores la usa asi). Mientras no
+     * exista, el codigo sigue andando: no la lee, y al grabar la completa el
+     * DEFAULT de la columna, sin tocar el INSERT.
+     */
+    public function tieneFechaCobroOriginal (){
+
+        if ($this->fechaOriginal === null) {
+            $f = $this->filas($this->cid(),
+                "SELECT COL_LENGTH('sj_administracion_cobros', 'fecha_cobro_original') AS largo");
+            $this->fechaOriginal = !empty($f) && $f[0]['largo'] !== null;
+        }
+
+        return $this->fechaOriginal;
 
     }
 
