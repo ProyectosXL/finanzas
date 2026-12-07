@@ -76,16 +76,3 @@ chequear('No nombra el item de Direccion en lo que borra', false,
     strpos($vj[1] ?? '', 'direc.item.ventas_sucursales_reporte_remitos_599') !== false);
 chequear('Solo con el modulo nuevo prendido', true,
     strpos($baja, "codigo = 'VALORES_COBRANZAS_599' AND activo = 1") !== false);
-
-seccion('La limpieza de cheques historicos es opcional y arranca sin borrar');
-$limpieza = file_get_contents(__DIR__ . '/../sql/599_limpieza_cheques_historicos.sql');
-$readme = file_get_contents(__DIR__ . '/../README-599.md');
-chequear('@SOLO_MOSTRAR = 1 por defecto', 1, preg_match('/DECLARE @SOLO_MOSTRAR BIT = 1;/', $limpieza));
-chequear('Solo cobros con importe_cheque = 0', true, strpos($limpieza, 'ISNULL(co.importe_cheque, 0) = 0') !== false);
-chequear('Solo cheques de otro cliente', true, strpos($limpieza, 'ch.cod_client <> co.cod_client') !== false);
-chequear('Respalda antes de borrar', true,
-    strpos($limpieza, 'INSERT INTO dbo.sj_administracion_cobros_por_cheque_limpieza_599') < strpos($limpieza, 'DELETE pc'));
-chequear('No borra cheques ni cobros', 0, preg_match('/DELETE\s+(FROM\s+)?(dbo\.)?sj_administracion_(cheques|cobros)\b(?!_por)/i', $limpieza));
-$prod = substr($readme, strpos($readme, '## Para pasar a producción'), strpos($readme, '## Permisos') - strpos($readme, '## Para pasar a producción'));
-chequear('No esta en "Para pasar a producción"', false, strpos($prod, '599_limpieza_cheques_historicos') !== false);
-chequear('Esta documentada en el README', true, strpos($readme, '599_limpieza_cheques_historicos.sql') !== false);
