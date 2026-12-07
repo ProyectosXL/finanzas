@@ -4,14 +4,19 @@
  * Rendicion de cobranzas: lo que era valoresRendir.php. Los cobros sin
  * rendir; al tildarlos se suman efectivo, cheques y dolares, y Rendir los
  * marca como rendidos. La tabla la llena Js/599-rendicion.js.
+ *
+ * El boton Rendir sale solo con el permiso Rendir (sin el, el servidor
+ * contesta 403 igual).
  */
 ?>
 <div class="vc-barra-tab">
     <h2 class="vc-titulo">Valores a rendir</h2>
     <div class="vc-acciones">
+<?php if (Auth599::puede(Auth599::RENDIR)): ?>
         <button class="btn btn-success" type="button" id="vcBtnRendir">
             <i class="bi bi-check2-circle"></i> Rendir
         </button>
+<?php endif; ?>
     </div>
 </div>
 

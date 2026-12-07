@@ -12,7 +12,13 @@
  * importeAbonar, valorDescontado, montoTotal) son ahora el estado de la
  * pestana (Js/599-composicion.js), y al confirmar el servidor recalcula el
  * importe desde la base. Las migas de arriba vuelven al paso anterior.
+ *
+ * Los botones de cargar cheques y de confirmar el cobro salen solo con
+ * Cobrar; el de editar cheques, solo con Cobrar y Editar cheques. Sin ellos
+ * la pestana se ve igual pero no graba (y el servidor contesta 403 igual).
  */
+$puedeCobrar = Auth599::puede(Auth599::COBRAR);
+$puedeEditarCheques = $puedeCobrar && Auth599::puede(Auth599::EDITAR_CHEQUES);
 ?>
 <nav class="vc-migas" id="vcMigas"></nav>
 
@@ -123,8 +129,12 @@
                 <label for="vcCobroCheque"><i class="bi bi-credit-card"></i> Cobro Cheque</label>
                 <div class="input-group">
                     <input type="text" class="form-control" id="vcCobroCheque" readonly>
+<?php if ($puedeCobrar): ?>
                     <button class="btn btn-success" type="button" id="vcBotonCheques" title="Agregar cheque"><i class="bi bi-plus-lg"></i></button>
+<?php endif; ?>
+<?php if ($puedeEditarCheques): ?>
                     <button class="btn btn-primary" type="button" id="vcBotonEditarCheques" title="Editar cheque" hidden><i class="bi bi-pencil"></i></button>
+<?php endif; ?>
                 </div>
             </div>
         </div>
@@ -154,7 +164,9 @@
             <label for="vcSaldoCobrar">Saldo a Cobrar</label>
             <input type="text" class="form-control" readonly id="vcSaldoCobrar">
         </div>
+<?php if ($puedeCobrar): ?>
         <button class="btn btn-primary btn-lg" type="button" id="vcBtnConfirmarCobro"><i class="bi bi-check-circle"></i> Confirmar Cobro</button>
+<?php endif; ?>
     </div>
 </section>
 

@@ -44,6 +44,17 @@
         return c.querySelector('#' + id);
     }
 
+    /** Muestra u oculta un botón de acción, si el permiso lo dejó en la página */
+    function mostrarBoton(id, visible) {
+        var b = $id(id);
+        if (b) b.hidden = !visible;
+    }
+
+    function alClic(id, fn) {
+        var b = $id(id);
+        if (b) b.addEventListener('click', fn);
+    }
+
     /** parseNumber de cargaCobranza.js: parseInt y punto de miles */
     function parseNumber(n) {
         return VC.deDe(parseInt(n));
@@ -331,8 +342,8 @@
             $id(id).removeAttribute('attr-valorreal');
         });
 
-        $id('vcBotonCheques').hidden = false;
-        $id('vcBotonEditarCheques').hidden = true;
+        mostrarBoton('vcBotonCheques', true);
+        mostrarBoton('vcBotonEditarCheques', false);
         $id('vcTablaChequesNuevos').innerHTML = '';
         $id('vcTablaChequesEditar').innerHTML = '';
 
@@ -560,8 +571,8 @@
 
         estado.cheques = ids;
 
-        $id('vcBotonCheques').hidden = true;
-        $id('vcBotonEditarCheques').hidden = false;
+        mostrarBoton('vcBotonCheques', false);
+        mostrarBoton('vcBotonEditarCheques', true);
         calcularMontoCheques(false);
     }
 
@@ -750,9 +761,10 @@
             $id('vcCobroDeposito').addEventListener('change', setearValores);
             $id('vcImporteDolares').addEventListener('input', calcularEquivDolares);
             $id('vcCotizacionDolar').addEventListener('input', calcularEquivDolares);
-            $id('vcBotonCheques').addEventListener('click', completarModal);
-            $id('vcBotonEditarCheques').addEventListener('click', abrirEdicion);
-            $id('vcBtnConfirmarCobro').addEventListener('click', confirmarCobro);
+            // Los botones de acción no vienen si el usuario no tiene el permiso
+            alClic('vcBotonCheques', completarModal);
+            alClic('vcBotonEditarCheques', abrirEdicion);
+            alClic('vcBtnConfirmarCobro', confirmarCobro);
 
             // Modal de cheques nuevos
             $id('vcBtnRegistrarCheques').addEventListener('click', registrarCheques);
