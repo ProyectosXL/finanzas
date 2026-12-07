@@ -63,7 +63,7 @@ VC.mostrarError = function (r, titulo) {
         titulo = 'Sin permiso';
     }
 
-    return Swal.fire({ icon: 'error', title: titulo || 'Error', text: msg });
+    return VC.dialogo({ icon: 'error', title: titulo || 'Error', text: msg, confirmButtonText: 'Entendido' });
 };
 
 /* ── Diálogos con el estilo de la app ──

@@ -298,27 +298,24 @@
         var valorDescuento = $id('vcDescuento').value;
 
         if (valorDescuento == '' || valorDescuento < 0) {
-            Swal.fire({
+            VC.dialogo({
                 icon: 'warning',
-                title: 'Descuento no especificado',
-                text: 'No se ha ingresado un porcentaje de descuento. ¿Desea continuar sin aplicar descuento?',
-                showDenyButton: true,
+                title: 'Sin descuento',
+                text: 'No se ingresó un porcentaje de descuento. ¿Continuar sin aplicar descuento?',
+                showCancelButton: true,
                 confirmButtonText: 'Continuar',
-                denyButtonText: 'Cancelar',
-                confirmButtonColor: '#007bff',
-                denyButtonColor: '#6c757d'
+                cancelButtonText: 'Cancelar'
             }).then(function (result) {
-                if (result.isConfirmed) {
-                    Swal.fire({ icon: 'success', title: '¡Confirmado!', text: 'Procesando cobro sin descuento...', timer: 1500, showConfirmButton: false })
-                        .then(function () {
-                            abrirCarga(remitos, $id('vcImporteAbonar').value.replace(/[$.]/g, ''), 0, '0');
-                        });
-                } else if (result.isDenied) {
-                    Swal.fire({ icon: 'info', title: 'Operación cancelada', text: 'No se realizó ningún cambio', timer: 2000, showConfirmButton: false });
-                }
+                // Cancelar cierra sin otro cartel, como en Rendir
+                if (!result.isConfirmed) return;
+
+                VC.dialogo({ icon: 'success', title: 'Confirmado', text: 'Procesando cobro sin descuento…', timer: 1500, showConfirmButton: false })
+                    .then(function () {
+                        abrirCarga(remitos, $id('vcImporteAbonar').value.replace(/[$.]/g, ''), 0, '0');
+                    });
             });
         } else {
-            Swal.fire({ icon: 'success', title: '¡Confirmado!', text: 'Procesando cobro con descuento...', timer: 1500, showConfirmButton: false })
+            VC.dialogo({ icon: 'success', title: 'Confirmado', text: 'Procesando cobro con descuento…', timer: 1500, showConfirmButton: false })
                 .then(function () {
                     var importe = $id('vcImporteAbonar').value.replace(/[$.]/g, '');
                     var descuento = $id('vcDescuento').value.replace('%', '').replace(',', '.');
@@ -672,43 +669,59 @@
         var cotizacionDolar = parseFloat(($id('vcCotizacionDolar').value || '0').replace(',', '.')) || 0;
 
         if (importeDolares > 0 && cotizacionDolar <= 0) {
-            Swal.fire({
+            VC.dialogo({
                 icon: 'warning',
-                title: 'Cotización requerida',
-                text: 'Ingresó un importe en U$S pero la cotización es obligatoria y debe ser mayor a cero.'
+                title: 'Falta la cotización',
+                text: 'Se cargó un importe en U$S: la cotización es obligatoria y tiene que ser mayor a cero.',
+                confirmButtonText: 'Entendido'
             });
             return;
         }
 
+        // Los carteles encadenados quedan como estaban (README, Pendientes):
+        // mismas condiciones y mismo orden; cambia el estilo.
         if (parseInt(montoACobrar) != parseInt(saldoCobrar)) {
-            Swal.fire({
+            VC.dialogo({
                 icon: 'warning',
-                title: 'El importe cobrado no coincide con el importe a cobrar ¿Desea continuar?',
-                showDenyButton: true,
+                title: 'El importe cobrado no coincide con el importe a cobrar',
+                text: '¿Desea continuar?',
+                showCancelButton: true,
                 confirmButtonText: 'Aceptar',
-                denyButtonText: 'Cancelar'
+                cancelButtonText: 'Cancelar'
             }).then(function (result) {
                 if (result.isConfirmed) {
-                    Swal.fire('Guardado!', '', 'success');
-                } else if (result.isDenied) {
-                    Swal.fire('El proceso fue cancelado', '', 'info');
+                    VC.dialogo({ icon: 'success', title: 'Guardado', confirmButtonText: 'Aceptar' });
                 }
             });
         }
 
         if (cobroEfectivo < 1 && cobroCheque < 1 && cobroDeposito < 1 && importeDolares < 1) {
-            Swal.fire({ icon: 'error', title: 'Error de carga', text: 'Debe cargar el importe a cobrar!' });
+            VC.dialogo({ icon: 'error', title: 'Falta el importe', text: 'Cargá el importe cobrado antes de confirmar.', confirmButtonText: 'Entendido' });
         }
 
         if (saldoCobrar == 0) {
-            Swal.fire({
-                icon: 'warning',
-                title: '¿Desea registrar el cobro?',
-                showDenyButton: true,
-                confirmButtonText: 'Aceptar',
-                denyButtonText: 'Cancelar'
-            }).then(async function (result) {
-                if (result.isConfirmed) {
+            var resumen = [
+                ['Cliente', estado.codCliente],
+                ['Remitos', String(estado.remitos.length)]
+            ];
+            if (cobroEfectivo > 0) resumen.push(['Efectivo', '$ ' + parseNumber(cobroEfectivo)]);
+            if (cobroDeposito > 0) resumen.push(['Depósito', '$ ' + parseNumber(cobroDeposito)]);
+            if (cobroCheque > 0) resumen.push(['Cheques (' + estado.cheques.length + ')', '$ ' + parseNumber(cobroCheque)]);
+            if (importeDolares > 0) resumen.push(['Dólares', 'U$S ' + VC.esAR(importeDolares) + ' × ' + VC.esAR(cotizacionDolar)]);
+            resumen.push(['Total', '$ ' + parseNumber(montoACobrar)]);
+
+            VC.dialogo({
+                icon: 'question',
+                title: '¿Registrar el cobro?',
+                html: VC.resumenDialogo(resumen),
+                showCancelButton: true,
+                confirmButtonText: 'Sí, registrar',
+                cancelButtonText: 'Cancelar',
+                customClass: { confirmButton: 'btn btn-success' },
+                focusCancel: true,
+                showLoaderOnConfirm: true,
+                allowOutsideClick: function () { return !Swal.isLoading(); },
+                preConfirm: async function () {
                     var r = await VC.post(URL, {
                         action: 'confirmarCobro',
                         codClient: estado.codCliente,
@@ -722,15 +735,31 @@
                         cotizacion_dolar: cotizacionDolar
                     });
 
-                    if (r.success) {
-                        Swal.fire('Cobro confirmado!', '', 'success').then(function () { cargarComposicion(); });
-                    } else if (r.duplicado) {
-                        Swal.fire('Error!', r.message, 'error').then(function () { cargarComposicion(); });
-                    } else {
-                        VC.mostrarError(r, 'No se registró el cobro');
+                    // Un error comun queda en el dialogo para reintentar; la
+                    // sesion vencida, sin permiso y el duplicado lo cierran
+                    if (!r.success && !r.duplicado && r._status !== 401 && r._status !== 403) {
+                        Swal.showValidationMessage(r.message || 'No se registró el cobro.');
+                        return false;
                     }
-                } else if (result.isDenied) {
-                    Swal.fire('El cobro fue cancelado', '', 'info');
+                    return r;
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                var r = result.value;
+
+                if (r.success) {
+                    VC.dialogo({
+                        icon: 'success',
+                        title: 'Cobro registrado',
+                        confirmButtonText: 'Aceptar',
+                        timer: 2500,
+                        timerProgressBar: true
+                    }).then(function () { cargarComposicion(); });
+                } else if (r.duplicado) {
+                    VC.mostrarError(r, 'Cobro ya registrado').then(function () { cargarComposicion(); });
+                } else {
+                    VC.mostrarError(r, 'No se registró el cobro');
                 }
             });
         }

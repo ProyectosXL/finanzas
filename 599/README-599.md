@@ -166,6 +166,11 @@ Pensado para que funcione igual: los mismos datos, cuentas, totales y exportacio
 - **Seleccionar todos y los totales** de Remitos pendientes y de Rendición toman todas las filas de la tabla que pasan el filtro de búsqueda, de todas las páginas. Antes solo veían la página visible de DataTables. Lo que suma el total es exactamente lo que se manda al confirmar o rendir: un tildado que queda afuera del filtro no cuenta. Al cambiar la búsqueda, el total se recalcula. (Rendición no tiene "seleccionar todos": nunca lo tuvo.)
 - **Cheques recibidos** sale ordenado por fecha del cheque, la más nueva primero (y por número interno para desempatar). Antes no tenía `ORDER BY` y la tabla ordenaba por la primera columna; ahora muestra el orden del servidor y se puede reordenar haciendo clic en las columnas.
 - **Rendir** espera la respuesta antes de decir "Guardada".
+- **Los diálogos tienen un estilo propio** (`VC.dialogo` en `Js/599-comun.js`, clase `vc-swal` en `Css/599.css`): botones de Bootstrap, Cancelar a la izquierda y la acción a la derecha. Los modales de cheques usan el mismo estilo (`vc-modal`). Además:
+  - **Rendir** avisa si no hay cobros tildados y confirma con la cantidad y los totales de efectivo, cheques y dólares.
+  - **Registrar el cobro** confirma con un resumen (cliente, remitos, efectivo, depósito, cheques, dólares y total).
+  - En los dos, el pedido corre dentro del mismo diálogo: un error queda ahí para reintentar. La sesión vencida o la falta de permiso lo cierran y muestran el cartel de error.
+  - **Cancelar cierra sin otro cartel**. Antes aparecía "La rendición fue cancelada", "El cobro fue cancelado", "Operación cancelada" o "El proceso fue cancelado".
 - **Detalle**: un remito sin estado muestra la celda vacía, en vez de correr las columnas.
 - **Toda salida al HTML se escapa** en el JS.
 
@@ -196,7 +201,7 @@ No se arreglaron, para no cambiar el funcionamiento:
 
 - **Editar cheque**: al grabar, el número de cheque pierde los ceros a la izquierda, porque la consulta vieja lo mandaba como número; se conserva igual.
 - **Rendición** pisa `fecha_cobro` con la fecha de rendición (pedido explícito: se mantiene).
-- **Confirmar cobro** encadena varios carteles de SweetAlert cuando el saldo no cierra.
+- **Confirmar cobro** encadena varios carteles de SweetAlert cuando el saldo no cierra. Se les cambió solo el estilo. Ojo: si el saldo no es cero, el cartel "no coincide… ¿Desea continuar?" muestra "Guardado" al aceptar, pero no graba nada (como antes).
 - **Datos históricos**: no se tocaron. Para ver cuántos cobros quedaron con un cheque vacío o de otro cliente:
   ```sql
   -- base central
