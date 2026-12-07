@@ -66,6 +66,40 @@ VC.mostrarError = function (r, titulo) {
     return Swal.fire({ icon: 'error', title: titulo || 'Error', text: msg });
 };
 
+/* ── Diálogos con el estilo de la app ──
+   SweetAlert con botones de Bootstrap y la clase vc-swal (Css/599.css). */
+
+VC.swalBase = {
+    buttonsStyling: false,
+    reverseButtons: true,
+    customClass: {
+        popup: 'vc-swal',
+        title: 'vc-swal-titulo',
+        htmlContainer: 'vc-swal-cuerpo',
+        actions: 'vc-swal-acciones',
+        confirmButton: 'btn btn-primary',
+        cancelButton: 'btn btn-outline-secondary',
+        validationMessage: 'vc-swal-validacion'
+    }
+};
+
+/** Swal.fire con el estilo de la app; opciones pisa lo que haga falta */
+VC.dialogo = function (opciones) {
+    var o = Object.assign({}, VC.swalBase, opciones);
+    o.customClass = Object.assign({}, VC.swalBase.customClass, opciones.customClass || {});
+    return Swal.fire(o);
+};
+
+/**
+ * Un resumen de dos columnas para el cuerpo de un diálogo.
+ * @param {Array} filas [[etiqueta, valor], ...] (el valor ya formateado)
+ */
+VC.resumenDialogo = function (filas) {
+    return '<dl class="vc-swal-resumen">' + filas.map(function (f) {
+        return '<dt>' + VC.esc(f[0]) + '</dt><dd>' + VC.esc(f[1]) + '</dd>';
+    }).join('') + '</dl>';
+};
+
 /** Mensaje de error dentro de un contenedor (para las cargas de datos) */
 VC.errorEn = function (el, r) {
     el.innerHTML = '<div class="vc-error"><i class="bi bi-exclamation-octagon"></i> '

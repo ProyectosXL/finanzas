@@ -84,49 +84,87 @@
         },
 
         /** calcularTotales de valoresArendir.js: las filas tildadas (todas las páginas, con el filtro) */
-        totales: function () {
-            var ef = 0, ch = 0, dol = 0;
+        /** Los cobros tildados (de todas las páginas filtradas) y sus sumas */
+        seleccion: function () {
+            var s = { cobros: [], ef: 0, ch: 0, dol: 0 };
 
             this.checks().forEach(function (el) {
                 if (!el.checked) return;
 
-                var cells = el.closest('tr').querySelectorAll('td');
-                ef += parseFloat(cells[3].getAttribute('attr-realValue')) || 0;
-                ch += parseFloat(cells[4].getAttribute('attr-realValue')) || 0;
-                dol += parseFloat(cells[5].getAttribute('attr-realValue')) || 0;
+                var tr = el.closest('tr');
+                var cells = tr.querySelectorAll('td');
+                s.cobros.push(tr.getAttribute('data-id-cobro'));
+                s.ef += parseFloat(cells[3].getAttribute('attr-realValue')) || 0;
+                s.ch += parseFloat(cells[4].getAttribute('attr-realValue')) || 0;
+                s.dol += parseFloat(cells[5].getAttribute('attr-realValue')) || 0;
             });
 
-            this.cont.querySelector('#vcTotalEfectivo').textContent = '$ ' + parseNumber(ef);
-            this.cont.querySelector('#vcTotalCheque').textContent = '$ ' + parseNumber(ch);
-            this.cont.querySelector('#vcTotalDolares').textContent = 'U$S ' + parseNumber(dol);
+            return s;
+        },
+
+        totales: function () {
+            var s = this.seleccion();
+
+            this.cont.querySelector('#vcTotalEfectivo').textContent = '$ ' + parseNumber(s.ef);
+            this.cont.querySelector('#vcTotalCheque').textContent = '$ ' + parseNumber(s.ch);
+            this.cont.querySelector('#vcTotalDolares').textContent = 'U$S ' + parseNumber(s.dol);
         },
 
         rendir: function () {
-            Swal.fire({
-                icon: 'warning',
-                title: '¿Desea registrar la rendición?',
-                showDenyButton: true,
-                confirmButtonText: 'Aceptar',
-                denyButtonText: 'Cancelar'
-            }).then(async function (result) {
-                if (result.isConfirmed) {
-                    var cobros = [];
+            var s = tab.seleccion();
+            var n = s.cobros.length;
 
-                    tab.checks().forEach(function (el) {
-                        if (el.checked) cobros.push(el.closest('tr').getAttribute('data-id-cobro'));
-                    });
+            if (!n) {
+                VC.dialogo({
+                    icon: 'info',
+                    title: 'No hay cobros seleccionados',
+                    text: 'Tildá los cobros que querés rendir.',
+                    confirmButtonText: 'Entendido'
+                });
+                return;
+            }
 
-                    var r = await VC.post(URL, { action: 'rendir', cobros: cobros });
+            var filas = [
+                ['Efectivo', '$ ' + parseNumber(s.ef)],
+                ['Cheques', '$ ' + parseNumber(s.ch)]
+            ];
+            if (s.dol > 0) filas.push(['Dólares', 'U$S ' + parseNumber(s.dol)]);
 
+            VC.dialogo({
+                icon: 'question',
+                title: n === 1 ? '¿Rendir 1 cobro?' : '¿Rendir ' + n + ' cobros?',
+                html: VC.resumenDialogo(filas) +
+                    '<div class="vc-swal-nota">Quedan marcados como rendidos a tu nombre.</div>',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, rendir',
+                cancelButtonText: 'Cancelar',
+                customClass: { confirmButton: 'btn btn-success' },
+                focusCancel: true,
+                showLoaderOnConfirm: true,
+                allowOutsideClick: function () { return !Swal.isLoading(); },
+                preConfirm: async function () {
+                    var r = await VC.post(URL, { action: 'rendir', cobros: s.cobros });
+                    // Sesión vencida o sin permiso: se cierra y va al cartel de error común
+                    if (r._status === 401 || r._status === 403) return r;
                     if (!r.success) {
-                        VC.mostrarError(r);
-                        return;
+                        Swal.showValidationMessage(r.message || 'No se pudo registrar la rendición.');
+                        return false;
                     }
-
-                    Swal.fire('Guardada!', '', 'success').then(function () { tab.cargar(); });
-                } else if (result.isDenied) {
-                    Swal.fire('La rendición fue cancelada!', '', 'info');
+                    return r;
                 }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+                if (!result.value.success) { VC.mostrarError(result.value); return; }
+
+                var cant = result.value.rendidos || n;
+                VC.dialogo({
+                    icon: 'success',
+                    title: 'Rendición registrada',
+                    text: cant === 1 ? 'Se rindió 1 cobro.' : 'Se rindieron ' + cant + ' cobros.',
+                    confirmButtonText: 'Aceptar',
+                    timer: 2500,
+                    timerProgressBar: true
+                }).then(function () { tab.cargar(); });
             });
         }
     };
