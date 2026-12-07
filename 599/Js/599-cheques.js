@@ -75,7 +75,9 @@
                 + '<th>IMPORTE</th><th>NRO. CHEQUE</th><th>FECHA VENCIMIENTO</th><th>RENDIDO</th></tr></thead>'
                 + '<tbody>' + filas + '</tbody></table>';
 
-            $('#vcTablaCheques').DataTable({ responsive: true, language: VC.idiomaTabla });
+            // order: [] muestra el orden del servidor (fecha del cheque, la mas
+            // nueva primero); sin eso DataTables reordena por la primera columna
+            $('#vcTablaCheques').DataTable({ responsive: true, language: VC.idiomaTabla, order: [] });
         }
     };
 

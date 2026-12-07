@@ -161,6 +161,7 @@ Pensado para que funcione igual: los mismos datos, cuentas, totales y exportacio
 - **Las fechas mal formadas** en los filtros de Cheques y Detalle se reemplazan por la del defecto, en vez de hacer fallar la consulta.
 - **Editar cheque** muestra y graba el monto real del cheque y su fecha. Antes le sacaba los puntos al valor de la base (`1500.00` pasaba a `150000`) y la fecha arrancaba en la de hoy. El monto lo interpreta el servidor (`Cobro599::montoDeCheque`).
 - **Seleccionar todos y los totales** de Remitos pendientes y de Rendición toman todas las filas de la tabla que pasan el filtro de búsqueda, de todas las páginas. Antes solo veían la página visible de DataTables. Lo que suma el total es exactamente lo que se manda al confirmar o rendir: un tildado que queda afuera del filtro no cuenta. Al cambiar la búsqueda, el total se recalcula. (Rendición no tiene "seleccionar todos": nunca lo tuvo.)
+- **Cheques recibidos** sale ordenado por fecha del cheque, la más nueva primero (y por número interno para desempatar). Antes no tenía `ORDER BY` y la tabla ordenaba por la primera columna; ahora muestra el orden del servidor y se puede reordenar haciendo clic en las columnas.
 - **Rendir** espera la respuesta antes de decir "Guardada".
 - **Detalle**: un remito sin estado muestra la celda vacía, en vez de correr las columnas.
 - **Toda salida al HTML se escapa** en el JS.
@@ -173,7 +174,6 @@ No se arreglaron, para no cambiar el funcionamiento:
 
 - **Editar cheque**: al grabar, el número de cheque pierde los ceros a la izquierda, porque la consulta vieja lo mandaba como número; se conserva igual.
 - **Rendición** pisa `fecha_cobro` con la fecha de rendición (pedido explícito: se mantiene).
-- **Cheques recibidos** no tiene `ORDER BY`: el orden de las filas lo decide SQL Server y puede cambiar entre corridas (la tabla de la pantalla ordena igual).
 - **Confirmar cobro** encadena varios carteles de SweetAlert cuando el saldo no cierra.
 - **Datos históricos**: no se tocaron. Para ver cuántos cobros quedaron con un cheque vacío o de otro cliente:
   ```sql

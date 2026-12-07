@@ -331,7 +331,11 @@ class Remitos599 {
 
     }
 
-    /** Cheques recibidos: los cheques de los cobros, con filtro */
+    /**
+     * Cheques recibidos: los cheques de los cobros, con filtro. Ordenados por
+     * fecha del cheque, la mas nueva primero, y por id para que el orden sea
+     * siempre el mismo (antes no tenia ORDER BY y lo decidia SQL Server).
+     */
     public function traerReporteTodosLosCheques ($inputBuscar, $selectEstado, $desde, $hasta){
 
         $cid = $this->cid();
@@ -340,7 +344,8 @@ class Remitos599 {
         INNER JOIN sj_administracion_cheques B ON B.cod_client = A.cod_client COLLATE Latin1_General_BIN
         INNER JOIN sj_administracion_cobros_por_cheque E ON E.id_cobro = A.id AND E.id_cheque = B.id
         LEFT JOIN (SELECT ID, BANCO NOMBRE_BANCO FROM RO_T_BANCOS) C ON b.banco = C.ID
-        WHERE A.rendido LIKE ? AND (A.nombre_cliente LIKE ? OR B.id LIKE ? OR B.banco LIKE ? OR B.monto LIKE ? OR B.num_cheque LIKE ?) AND A.fecha_cobro BETWEEN ? AND ? ";
+        WHERE A.rendido LIKE ? AND (A.nombre_cliente LIKE ? OR B.id LIKE ? OR B.banco LIKE ? OR B.monto LIKE ? OR B.num_cheque LIKE ?) AND A.fecha_cobro BETWEEN ? AND ?
+        ORDER BY B.fecha_cheque DESC, B.id DESC";
 
         $buscar = Consultas599::texto(Consultas599::contiene($inputBuscar));
 

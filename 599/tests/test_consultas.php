@@ -106,3 +106,12 @@ foreach (glob(__DIR__ . '/../Class/*.php') as $archivo) {
 foreach (glob(__DIR__ . '/../Controller/*.php') as $archivo) {
     chequear('Controller/' . basename($archivo) . ': ninguna variable pegada en el SQL', [], variablesEnSql(file_get_contents($archivo)));
 }
+
+seccion('Cheques recibidos tiene un orden fijo');
+$rem = file_get_contents(__DIR__ . '/../Class/Remitos599.php');
+$ini = strpos($rem, 'function traerReporteTodosLosCheques');
+$metodo = substr($rem, $ini, strpos($rem, 'function ', $ini + 10) - $ini);
+chequear('ORDER BY fecha del cheque descendente (y id, para desempatar)', 1,
+    preg_match('/ORDER BY B\.fecha_cheque DESC, B\.id DESC/', $metodo));
+chequear('La tabla de la pantalla no lo reordena (order: [])', 1,
+    preg_match("/#vcTablaCheques'\)\.DataTable\(\{[^}]*order: \[\]/", file_get_contents(__DIR__ . '/../Js/599-cheques.js')));
