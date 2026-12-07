@@ -189,7 +189,18 @@ No se arreglaron, para no cambiar el funcionamiento:
   LEFT JOIN sj_administracion_cheques ch ON CAST(ch.id AS VARCHAR(200)) = pc.id_cheque;
   ```
   Al 07/12/2026 da 173 cobros con cheque vacío, 1.239 con cheques de otro cliente y 3 con un cheque inexistente, sobre 2.628 cobros con cheques. De los 1.239, 1.230 tienen `importe_cheque = 0`: son cobros sin cheques que asociaron los del cobro anterior, que quedaban en `localStorage`. Pasa desde el 30/05/2023 hasta hoy. La app nueva ya no lo hace.
+
+  Para esos 1.230 hay un script **opcional**, que se corre solo si Tesorería lo aprueba (ver abajo, *Limpieza opcional de cheques históricos*).
 - **`Auth599` es una copia** de `AuthInformeEconomico` (y esta, del mecanismo de cashflow). Sacar la parte común a una clase compartida es el mismo pendiente que anota el README de IE.
+
+### Limpieza opcional de cheques históricos
+
+`sql/599_limpieza_cheques_historicos.sql` (base central, `LAKER_SA`). **No es parte de "Para pasar a producción"** y no depende de la publicación: queda a revisar con Tesorería.
+
+- **Qué quita**: las asociaciones de `sj_administracion_cobros_por_cheque` de los cobros con `importe_cheque = 0` cuyo cheque es de **otro cliente**. Al 07/12/2026 son 3.161 asociaciones de 1.230 cobros.
+- **Qué no toca**: no borra cheques ni cobros. Las otras asociaciones de esos mismos cobros (cheque del mismo cliente o `id_cheque` vacío) solo se listan; al 07/12/2026 no hay ninguna.
+- **Cómo se corre**: con `@SOLO_MOSTRAR = 1`, que es como viene, lista el resumen, el detalle y lo que no se toca, sin borrar nada. Con `0`, en una transacción, copia cada asociación a `sj_administracion_cobros_por_cheque_limpieza_599` (la crea si no existe, con la fecha y el usuario de la corrida) y después la borra. Si lo copiado y lo borrado no coinciden, deshace todo.
+- **Cómo se vuelve atrás**: el encabezado del script tiene el `INSERT` que devuelve lo borrado en una corrida, desde la tabla de respaldo.
 
 ---
 
