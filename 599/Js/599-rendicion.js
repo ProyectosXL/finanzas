@@ -67,13 +67,27 @@
             });
 
             $(tabla).DataTable({ responsive: true, language: VC.idiomaTabla });
+
+            // Al cambiar la búsqueda cambia qué filas cuentan: se recalcula
+            $(tabla).on('search.dt', function () { tab.totales(); });
         },
 
-        /** calcularTotales de valoresArendir.js: solo las filas tildadas en pantalla */
+        /**
+         * Los checkbox de los cobros que cuentan: los de TODAS las páginas que
+         * pasan el filtro de búsqueda (antes solo los de la página visible).
+         * Es lo mismo que suman los totales y lo que se rinde.
+         */
+        checks: function () {
+            return VC.filasTabla(this.cont.querySelector('#vcTablaRendicion')).map(function (tr) {
+                return tr.querySelector('.checkCalcularTotales');
+            }).filter(Boolean);
+        },
+
+        /** calcularTotales de valoresArendir.js: las filas tildadas (todas las páginas, con el filtro) */
         totales: function () {
             var ef = 0, ch = 0, dol = 0;
 
-            this.cont.querySelectorAll('.checkCalcularTotales').forEach(function (el) {
+            this.checks().forEach(function (el) {
                 if (!el.checked) return;
 
                 var cells = el.closest('tr').querySelectorAll('td');
@@ -98,7 +112,7 @@
                 if (result.isConfirmed) {
                     var cobros = [];
 
-                    tab.cont.querySelectorAll('.checkCalcularTotales').forEach(function (el) {
+                    tab.checks().forEach(function (el) {
                         if (el.checked) cobros.push(el.closest('tr').getAttribute('data-id-cobro'));
                     });
 

@@ -226,11 +226,25 @@
         });
 
         $(tabla).DataTable({ responsive: true });
+
+        // Al cambiar la búsqueda cambia qué filas cuentan: se recalcula
+        $(tabla).on('search.dt', checkMonto);
     }
 
-    /** checkMonto de remitosPendientesDeCobro.js: suma lo tildado en pantalla */
+    /**
+     * Los checkbox de los remitos que cuentan: los de TODAS las páginas que
+     * pasan el filtro de búsqueda (antes solo los de la página visible).
+     * Es lo mismo que suma el total y lo que se manda al confirmar.
+     */
+    function checksRemitos() {
+        return VC.filasTabla($id('vcTablaPendientes')).map(function (tr) {
+            return tr.querySelector('input.vc-check-remito');
+        }).filter(Boolean);
+    }
+
+    /** checkMonto de remitosPendientesDeCobro.js: suma lo tildado (todas las páginas, con el filtro) */
     function checkMonto() {
-        var todos = $id('vcTablaPendientes').querySelectorAll('tbody input[type="checkbox"]');
+        var todos = checksRemitos();
         var totalMontosCheck = 0;
         var checkedCount = 0;
 
@@ -250,7 +264,7 @@
     }
 
     function toggleTodos(master) {
-        $id('vcTablaPendientes').querySelectorAll('tbody input[type="checkbox"]').forEach(function (cb) {
+        checksRemitos().forEach(function (cb) {
             cb.checked = master.checked;
         });
         checkMonto();
@@ -277,7 +291,7 @@
     function confirmarPendientes() {
         var remitos = [];
 
-        $id('vcTablaPendientes').querySelectorAll('tbody input[type="checkbox"]').forEach(function (e) {
+        checksRemitos().forEach(function (e) {
             if (e.checked) remitos.push(e.closest('tr').querySelector('.vc-remito').textContent);
         });
 

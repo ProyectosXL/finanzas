@@ -125,6 +125,22 @@ VC.destruirTablas = function (el) {
     });
 };
 
+/**
+ * Las filas de una tabla que pasan el filtro de búsqueda, de TODAS las
+ * páginas. Con DataTables, las filas de las otras páginas no están en el
+ * DOM: buscarlas con querySelectorAll solo encuentra la página visible
+ * (era el error de "seleccionar todos" y de los totales).
+ */
+VC.filasTabla = function (tabla) {
+    if (!tabla) return [];
+
+    if ($.fn.DataTable.isDataTable(tabla)) {
+        return $(tabla).DataTable().rows({ search: 'applied' }).nodes().toArray();
+    }
+
+    return Array.prototype.slice.call(tabla.querySelectorAll('tbody tr'));
+};
+
 /** El idioma que usaban Rendición y Cheques recibidos */
 VC.idiomaTabla = {
     lengthMenu: 'Mostrar _MENU_ registros por página',
