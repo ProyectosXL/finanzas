@@ -194,23 +194,46 @@ try {
                     'message' => 'El cobro ya fue realizado anteriormente, por favor regrese a la pantalla de seleccion y actualice'], 409);
             }
 
-            $idCobro = $remitos->guardarCobro($cobro['codClient'], $cobro['efectivo'], $cobro['cheque'], $cobro['importeTotal'],
-                $cobro['nombreCliente'], $cobro['descuento'], $usuario, $cobro['deposito'], $cobro['dolares'], $cobro['cotizacion']);
+            // El cobro, sus cheques y sus remitos van en UNA transaccion: si
+            // falla cualquier paso no queda nada grabado y el usuario ve el
+            // error. (Antes eran pasos sueltos y un error a mitad de camino
+            // dejaba grabado lo anterior.)
+            $remitos->empezarTransaccion();
 
-            // Sin cheques no se asocia nada (la pantalla vieja asociaba un
-            // id_cheque vacio, o los cheques de un cobro anterior).
-            foreach ($cobro['idCheques'] as $idCheque) {
-                $remitos->asignarCobroPorCheque($idCobro, $idCheque);
-            }
+            try {
+                $idCobro = $remitos->guardarCobro($cobro['codClient'], $cobro['efectivo'], $cobro['cheque'], $cobro['importeTotal'],
+                    $cobro['nombreCliente'], $cobro['descuento'], $usuario, $cobro['deposito'], $cobro['dolares'], $cobro['cotizacion']);
 
-            // Los remitos ya chequeados se saltean en silencio, como antes.
-            foreach ($remitos->traerRemito($cobro['remitos']) as $detalle) {
-                if (isset($detalle['CHEQUEADO']) && $detalle['CHEQUEADO'] == 1) {
-                    continue;
+                // Sin cheques no se asocia nada (la pantalla vieja asociaba un
+                // id_cheque vacio, o los cheques de un cobro anterior).
+                foreach ($cobro['idCheques'] as $idCheque) {
+                    $remitos->asignarCobroPorCheque($idCobro, $idCheque);
                 }
 
-                $remitos->cambiarEstado($detalle['N_COMP']);
-                $remitos->guardarCobroRemito($idCobro, $detalle['N_COMP']);
+                // Los remitos ya chequeados se saltean en silencio, como antes.
+                foreach ($remitos->traerRemito($cobro['remitos']) as $detalle) {
+                    if (isset($detalle['CHEQUEADO']) && $detalle['CHEQUEADO'] == 1) {
+                        continue;
+                    }
+
+                    // Dentro de la transaccion, que no se pueda marcar o
+                    // asociar un remito es un error (por ejemplo, otra persona
+                    // lo acaba de cobrar): se deshace todo.
+                    if (!$remitos->cambiarEstado($detalle['N_COMP'])) {
+                        throw new RuntimeException('No se pudo marcar como cobrado el remito ' . $detalle['N_COMP']
+                            . '. Puede que otra persona lo haya cobrado recién: volvé a la Composición de cobro y actualizá.');
+                    }
+
+                    if (!$remitos->guardarCobroRemito($idCobro, $detalle['N_COMP'])) {
+                        throw new RuntimeException('No se pudo asociar el remito ' . $detalle['N_COMP'] . ' al cobro.');
+                    }
+                }
+
+                $remitos->confirmarTransaccion();
+            } catch (Throwable $e) {
+                $remitos->deshacerTransaccion();
+
+                throw new RuntimeException('El cobro no se grabó (no quedó nada guardado). ' . $e->getMessage(), 0, $e);
             }
 
             vcOk(['idCobro' => $idCobro]);

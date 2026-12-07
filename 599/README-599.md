@@ -157,6 +157,7 @@ Pensado para que funcione igual: los mismos datos, cuentas, totales y exportacio
 - **Los ids de los cheques son los reales.** Antes la pantalla adivinaba `MAX(ID) + 1` antes de grabar y guardaba los ids en `localStorage`. Con dos personas cargando a la vez se cruzaban, y un cobro sin cheques podía asociar los del cobro anterior.
 - **Todas las consultas van con parámetros.** Antes un nombre con apóstrofo rompía el SQL. Se verificó contra la base, solo con `SELECT`, que cada lectura devuelve las mismas filas que la consulta vieja.
 - **Los errores de base se muestran** como mensaje en la pantalla. Antes eran un `die()` o una pantalla vacía. Grabar el cobro, asociar un cheque y rendir ahora avisan si fallan; antes algunas fallaban en silencio.
+- **El cobro se graba en una transacción**: el cobro, la asociación de sus cheques y la de sus remitos (con la marca de chequeado). Si falla cualquier paso no queda nada grabado y la pantalla muestra el error. Antes eran pasos sueltos y un error a mitad de camino dejaba grabado lo anterior. Para eso `Remitos599` usa una sola conexión para todas sus consultas.
 - **Las fechas mal formadas** en los filtros de Cheques y Detalle se reemplazan por la del defecto, en vez de hacer fallar la consulta.
 - **Editar cheque** muestra y graba el monto real del cheque y su fecha. Antes le sacaba los puntos al valor de la base (`1500.00` pasaba a `150000`) y la fecha arrancaba en la de hoy. El monto lo interpreta el servidor (`Cobro599::montoDeCheque`).
 - **Rendir** espera la respuesta antes de decir "Guardada".
@@ -171,7 +172,6 @@ No se arreglaron, para no cambiar el funcionamiento:
 
 - **Editar cheque**: al grabar, el número de cheque pierde los ceros a la izquierda, porque la consulta vieja lo mandaba como número; se conserva igual.
 - **Rendición** pisa `fecha_cobro` con la fecha de rendición (pedido explícito: se mantiene).
-- **Sin transacción**: el cobro, sus cheques y sus remitos se graban en pasos separados. Si uno falla a mitad de camino, queda grabado lo anterior.
 - **Tablas paginadas**: en Rendición y Pendientes, "seleccionar todos" y los totales ven solo la página visible de DataTables.
 - **Cheques recibidos** no tiene `ORDER BY`: el orden de las filas lo decide SQL Server y puede cambiar entre corridas (la tabla de la pantalla ordena igual).
 - **Confirmar cobro** encadena varios carteles de SweetAlert cuando el saldo no cierra.
@@ -206,6 +206,7 @@ php 599/tests/run.php auth       solo las que contengan "auth"
 | `test_auth.php` | Cada `case` declarado en el mapa y viceversa; la guarda una vez y antes del `switch`; cada acción pide lo de la tabla; acción no declarada rechazada; sin sesión, 401 |
 | `test_permisos_sql.php` | Las claves del script son las del código; formato de las descripciones; la equivalencia; los dos scripts arrancan en modo solo mostrar |
 | `test_consultas.php` | `IN` y `LIKE` con parámetros, texto como `VARCHAR`, fechas, y que ninguna clase ni controller pegue variables en el SQL |
-| `test_cobro.php` | Las cuentas de Composición y cada rechazo de la validación del cobro |
+| `test_cobro.php` | Las cuentas de Composición, cada rechazo de la validación del cobro y el monto y la fecha del modal de editar cheque |
+| `test_transaccion.php` | Que todas las escrituras del cobro estén dentro de la transacción y que un error la deshaga |
 
 Ninguna prueba escribe en la base.

@@ -27,6 +27,9 @@ class Remitos599 {
 
     private $conn;
 
+    /** La conexion a central, una sola por objeto (ver cid()) */
+    private $cid = null;
+
     function __construct(){
 
         require_once __DIR__.'/../../class/conexion.php';
@@ -34,10 +37,50 @@ class Remitos599 {
 
     }
 
+    /**
+     * La conexion a central. Se abre la primera vez y todas las consultas
+     * del objeto usan la misma: es lo que permite grabar el cobro, sus
+     * cheques y sus remitos en una sola transaccion. (Antes cada metodo
+     * abria su propia conexion.)
+     */
+    private function cid() {
+        if ($this->cid === null) {
+            $cid = $this->conn->conectar('central');
+
+            if (!$cid) {
+                throw new RuntimeException('No hay conexión con la base.');
+            }
+
+            $this->cid = $cid;
+        }
+
+        return $this->cid;
+    }
+
+    /** Empieza una transaccion en la conexion del objeto */
+    public function empezarTransaccion() {
+        if (!sqlsrv_begin_transaction($this->cid())) {
+            throw new RuntimeException('No se pudo empezar la transacción: ' . self::errores());
+        }
+    }
+
+    public function confirmarTransaccion() {
+        if (!sqlsrv_commit($this->cid())) {
+            throw new RuntimeException('No se pudo confirmar la transacción: ' . self::errores());
+        }
+    }
+
+    /** Deshace la transaccion. No lanza: se llama cuando ya hubo un error. */
+    public function deshacerTransaccion() {
+        if ($this->cid !== null) {
+            sqlsrv_rollback($this->cid);
+        }
+    }
+
     /** Clientes (o grupos) con remitos de los ultimos 700 dias, para Composicion */
     public function traerTodos(){
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         $sql = "SET DATEFORMAT YMD
                 SELECT ISNULL(E.GRUPO_EMPR, A.COD_PRO_CL) COD_PRO_CL, ISNULL(E.NOMBRE_GRU, A.RAZON_SOCI) RAZON_SOCI, SUM(A.IMPORTE_TO) IMPORTE_TO, SUM(A.CANT_ART) CANT_ART, c.importe_total, A.CHEQUEADO
@@ -57,7 +100,7 @@ class Remitos599 {
     /** Los remitos de un cliente o de su grupo empresario */
     public function traerDetalle($codClient){
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         $sql = "SET DATEFORMAT YMD
                 SELECT * FROM
@@ -77,7 +120,7 @@ class Remitos599 {
     /** Marca el remito como chequeado. false si ya lo estaba o si no se pudo. */
     public function cambiarEstado ($remito) {
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         // Primero verificar que el remito no esté ya chequeado
         $sqlCheck = "SELECT CHEQUEADO FROM SJ_EQUIS_TABLE WHERE N_COMP = ?";
@@ -111,7 +154,7 @@ class Remitos599 {
      */
     public function traerChequeNumInterno (){
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         $filas = $this->filas($cid, "SELECT ISNULL(MAX(ID),0) AS maximo FROM sj_administracion_cheques");
 
@@ -122,7 +165,7 @@ class Remitos599 {
     /** Si ya hay un cobro de hoy del cliente con los mismos importes */
     public function buscarCobro ($cod_client, $importe_efectivo, $importe_cheque, $importe_total) {
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         $sql = "SELECT * FROM sj_administracion_cobros
                 WHERE cod_client = ?
@@ -154,7 +197,7 @@ class Remitos599 {
      */
     public function guardarCobro ($cod_client, $importe_efectivo, $importe_cheque, $importe_total, $nombreCliente, $valorDescontado, $username, $importe_deposito = 0, $importeDolares = 0, $cotizacionDolar = 0 ) {
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         $sql = "INSERT INTO sj_administracion_cobros (cod_client, importe_efectivo, importe_cheque, importe_total, rendido, nombre_cliente, descuento, user_cobro, importe_deposito, importe_dolares, cotizacion_dolar)
                 VALUES (?, ?, ?, ?, '0', ?, ?, ?, ?, ?, ?);
@@ -191,7 +234,7 @@ class Remitos599 {
     /** Asocia un remito al cobro. false si ya estaba asociado o si no se pudo. */
     public function guardarCobroRemito ($idCobro, $remito ) {
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         // Verificar que no exista ya este registro
         $sqlCheck = "SELECT COUNT(*) as total FROM sj_administracion_cobros_por_remito WHERE id_cobro = ? AND num_rem = ?";
@@ -226,7 +269,7 @@ class Remitos599 {
      */
     public function traerRemito (array $remitos){
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
         $in = Consultas599::listaIn(array_map([Consultas599::class, 'texto'], $remitos));
 
         $sql = "SELECT * FROM SJ_EQUIS_TABLE WHERE N_COMP in ({$in['sql']}) ORDER BY FECHA_MOV ASC";
@@ -238,7 +281,7 @@ class Remitos599 {
     /** Los cobros sin rendir, para Rendicion */
     public function traerTodosLosCheques (){
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         $sql = "SELECT ID, cod_client, MAX(importe_efectivo) importe_efectivo, MAX(importe_cheque) importe_cheque, importe_total, fecha_cobro, rendido,
                 nombre_cliente, descuento, user_rinde, SUM(IMPORTE_TO) IMPORTE_TO,
@@ -258,7 +301,7 @@ class Remitos599 {
     /** Marca el cobro como rendido. Pisa fecha_cobro con la de hoy, como siempre. */
     public function rendirCobro ($id, $userName = null){
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         $sql = "UPDATE sj_administracion_cobros SET rendido = 1,user_rinde = ? ,fecha_cobro = getdate() where id = ?";
 
@@ -274,7 +317,7 @@ class Remitos599 {
 
     public function asignarCobroPorCheque ($idCobro,$idCheque){
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         $sql = "INSERT INTO sj_administracion_cobros_por_cheque (id_cobro, id_cheque) VALUES (?, ?)";
 
@@ -291,7 +334,7 @@ class Remitos599 {
     /** Cheques recibidos: los cheques de los cobros, con filtro */
     public function traerReporteTodosLosCheques ($inputBuscar, $selectEstado, $desde, $hasta){
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         $sql ="SET dateformat YMD SELECT * from sj_administracion_cobros A
         INNER JOIN sj_administracion_cheques B ON B.cod_client = A.cod_client COLLATE Latin1_General_BIN
@@ -313,7 +356,7 @@ class Remitos599 {
     /** Los cobros sin rendir de remitos chequeados: las tarjetas de Composicion */
     public function traerEfectivoCheque () {
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         $sql = " SELECT distinct a.* from sj_administracion_cobros a
         INNER JOIN sj_administracion_cobros_por_remito B ON B.id_cobro = a.id
@@ -329,7 +372,7 @@ class Remitos599 {
 
     public function traerBancos () {
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         return $this->filas($cid, "SELECT * FROM RO_T_BANCOS ");
 
@@ -338,7 +381,7 @@ class Remitos599 {
     /** Detalle de remitos 599, con filtro */
     public function listarDetalleRemitos ($desde, $hasta, $selectEstado, $inputBuscar, $selectTalonario ) {
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         $sql = "SET DATEFORMAT YMD SELECT * FROM (
         SELECT A.*, F.NOMBRE_VEN, estado =
@@ -373,7 +416,7 @@ class Remitos599 {
     /** Un cheque por id, para el modal de edicion */
     public function traerChequeDetalle ($idCheque) {
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         return $this->filas($cid, "SELECT * FROM sj_administracion_cheques WHERE id = ?", [Consultas599::texto($idCheque)]);
 
@@ -394,7 +437,7 @@ class Remitos599 {
      * @param string $fechaCheque AAAA-MM-DD
      */
     public function actualizarCheque ($id, $nroCheque, $banco, $monto, $fechaCheque){
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         $sql = "UPDATE sj_administracion_cheques SET num_cheque = ?, banco = ?, monto = ?, fecha_cheque = ? WHERE id = ?";
 
@@ -454,7 +497,7 @@ class Remitos599 {
 
     /** El SP que arma SJ_EQUIS_TABLE. Lo corren Composicion y Detalle al entrar, como hoy. */
     public function ejecutarSp() {
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         // Igual que controller/ejecutarSpController.php: si el SP falla no se
         // corta la pantalla, se muestra lo que haya en la tabla.
@@ -472,7 +515,7 @@ class Remitos599 {
      * @return int
      */
     public function altaCheque($codClient, $numeroDeCheque, $banco, $chequeMonto, $fechaCobro) {
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
 
         $sql = "INSERT INTO sj_administracion_cheques (cod_client, num_cheque, banco, monto, fecha_cheque)
                 VALUES (?, ?, ?, ?, ?);
@@ -512,7 +555,7 @@ class Remitos599 {
             return [];
         }
 
-        $cid = $this->conn->conectar('central');
+        $cid = $this->cid();
         $in = Consultas599::listaIn($ids);
 
         return $this->filas($cid, "SELECT id, cod_client, monto FROM sj_administracion_cheques WHERE id IN ({$in['sql']})", $in['params']);
