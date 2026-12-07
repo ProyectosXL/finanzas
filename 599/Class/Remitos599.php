@@ -281,13 +281,16 @@ class Remitos599 {
 
     }
 
-    /** Los cobros sin rendir, para Rendicion */
+    /**
+     * Los cobros sin rendir, para Rendicion. Sin rendir, fecha_cobro es
+     * todavia la fecha y hora del cobro (Rendir la pisa despues).
+     */
     public function traerTodosLosCheques (){
 
         $cid = $this->cid();
 
         $sql = "SELECT ID, cod_client, MAX(importe_efectivo) importe_efectivo, MAX(importe_cheque) importe_cheque, importe_total, fecha_cobro, rendido,
-                nombre_cliente, descuento, user_rinde, SUM(IMPORTE_TO) IMPORTE_TO,
+                nombre_cliente, descuento, user_rinde, user_cobro, SUM(IMPORTE_TO) IMPORTE_TO,
                 MAX(importe_dolares) importe_dolares, MAX(cotizacion_dolar) cotizacion_dolar FROM
                 (
                 SELECT A.*,C.IMPORTE_TO FROM sj_administracion_cobros A
@@ -295,7 +298,7 @@ class Remitos599 {
                 INNER JOIN SJ_EQUIS_TABLE C ON B.num_rem = C.N_COMP collate Latin1_General_BIN
                 WHERE A.rendido = 0
                 ) A
-                GROUP BY ID, cod_client, importe_total, fecha_cobro, rendido, nombre_cliente, descuento, user_rinde";
+                GROUP BY ID, cod_client, importe_total, fecha_cobro, rendido, nombre_cliente, descuento, user_rinde, user_cobro";
 
         return $this->filas($cid, $sql);
 

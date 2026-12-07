@@ -47,7 +47,12 @@ try {
                     'monto' => '$ ' . number_format((float) $value['monto'], 0, ',', '.'),
                     'numCheque' => (string) $value['num_cheque'],
                     'fechaCheque' => $value['fecha_cheque'] instanceof DateTime ? $value['fecha_cheque']->format('Y-m-d') : '',
-                    'rendido' => $value['rendido'] == 1
+                    'rendido' => $value['rendido'] == 1,
+                    // Quien rindio y cuando: Rendir graba user_rinde y pisa
+                    // fecha_cobro con la fecha y hora de la rendicion
+                    'rendidoPor' => $value['rendido'] == 1 ? trim((string) $value['user_rinde']) : '',
+                    'fechaRendido' => $value['rendido'] == 1 && $value['fecha_cobro'] instanceof DateTime
+                        ? $value['fecha_cobro']->format('Y-m-d H:i') : ''
                 ];
             }
 

@@ -19,12 +19,7 @@
         return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : f;
     }
 
-    /** 2026-11-27 15:21 → 27/11/2026 15:21; vacío → — */
-    function fechaHoraAR(f) {
-        if (!f) return '—';
-        var p = String(f).split(' ');
-        return fechaAR(p[0]) + (p[1] ? ' ' + p[1] : '');
-    }
+    var fechaHoraAR = VC.fechaHoraAR;
 
     /** El usuario, o — si el cobro se grabó sin usuario (pantallas viejas) */
     function usuario(u) { return u ? u : '—'; }

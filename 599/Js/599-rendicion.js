@@ -45,6 +45,8 @@
 
                 return '<tr data-id-cobro="' + VC.esc(c.id) + '">'
                     + '<td>' + VC.esc(c.cliente) + '</td>'
+                    + '<td class="vc-num" data-order="' + VC.esc(c.fechaCobro) + '">' + VC.esc(VC.fechaHoraAR(c.fechaCobro)) + '</td>'
+                    + '<td>' + VC.esc(c.usuarioCobro || '—') + '</td>'
                     + '<td>' + VC.esc(c.importeTo) + '</td>'
                     + '<td>' + VC.esc(c.importeTotal) + '</td>'
                     + '<td class="importeEfectivo" attr-realValue="' + ef + '">$' + VC.esc(parseNumber(c.efectivo)) + '</td>'
@@ -56,7 +58,7 @@
             }).join('');
 
             cuerpo.innerHTML = '<table class="table table-striped table-bordered vc-tabla" id="vcTablaRendicion" data-page-length="100">'
-                + '<thead><tr><th>CLIENTE</th><th>MONTO A COBRAR</th><th>MONTO COBRADO</th><th>EFECTIVO</th>'
+                + '<thead><tr><th>CLIENTE</th><th>FECHA Y HORA COBRO</th><th>COBRÓ</th><th>MONTO A COBRAR</th><th>MONTO COBRADO</th><th>EFECTIVO</th>'
                 + '<th>CHEQUES</th><th>U$S</th><th>COTIZACIÓN</th><th>SELECCIONAR</th></tr></thead>'
                 + '<tbody>' + filas + '</tbody></table>';
 
@@ -92,11 +94,15 @@
                 if (!el.checked) return;
 
                 var tr = el.closest('tr');
-                var cells = tr.querySelectorAll('td');
+                // Por clase y no por posición: así una columna nueva no corre las sumas
+                var valor = function (clase) {
+                    var td = tr.querySelector('td.' + clase);
+                    return td ? parseFloat(td.getAttribute('attr-realValue')) || 0 : 0;
+                };
                 s.cobros.push(tr.getAttribute('data-id-cobro'));
-                s.ef += parseFloat(cells[3].getAttribute('attr-realValue')) || 0;
-                s.ch += parseFloat(cells[4].getAttribute('attr-realValue')) || 0;
-                s.dol += parseFloat(cells[5].getAttribute('attr-realValue')) || 0;
+                s.ef += valor('importeEfectivo');
+                s.ch += valor('importeCheque');
+                s.dol += valor('importeDolares');
             });
 
             return s;

@@ -255,3 +255,8 @@ body {
     font-family: var(--vc-mono); font-weight: 600;
     background: var(--vc-section) !important;
 }
+
+/* ── Cheques recibidos: quién rindió y cuándo ── */
+.vc-rendido { display: inline-flex; align-items: center; gap: 8px; text-align: left; }
+.vc-rendido-usuario { font-weight: 600; font-size: .85rem; line-height: 1.2; }
+.vc-rendido-fecha { font-family: var(--vc-mono); font-size: .78rem; color: var(--vc-muted); white-space: nowrap; }

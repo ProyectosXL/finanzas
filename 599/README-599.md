@@ -166,6 +166,8 @@ Pensado para que funcione igual: los mismos datos, cuentas, totales y exportacio
 - **Seleccionar todos y los totales** de Remitos pendientes y de Rendición toman todas las filas de la tabla que pasan el filtro de búsqueda, de todas las páginas. Antes solo veían la página visible de DataTables. Lo que suma el total es exactamente lo que se manda al confirmar o rendir: un tildado que queda afuera del filtro no cuenta. Al cambiar la búsqueda, el total se recalcula. (Rendición no tiene "seleccionar todos": nunca lo tuvo.)
 - **Cheques recibidos** sale ordenado por fecha del cheque, la más nueva primero (y por número interno para desempatar). Antes no tenía `ORDER BY` y la tabla ordenaba por la primera columna; ahora muestra el orden del servidor y se puede reordenar haciendo clic en las columnas.
 - **Rendir** espera la respuesta antes de decir "Guardada".
+- **Rendición de cobranzas** muestra la fecha y hora del cobro y quién lo cobró. Mientras no se rinde, `fecha_cobro` es todavía la del cobro. Los totales se toman por clase de celda y no por posición, así una columna nueva no los corre.
+- **Cheques recibidos**: la columna Rendido muestra quién rindió (`user_rinde`) y la fecha y hora de la rendición (`fecha_cobro` de un cobro rendido).
 - **Los diálogos tienen un estilo propio** (`VC.dialogo` en `Js/599-comun.js`, clase `vc-swal` en `Css/599.css`): botones de Bootstrap, Cancelar a la izquierda y la acción a la derecha. Los modales de cheques usan el mismo estilo (`vc-modal`). Además:
   - **Rendir** avisa si no hay cobros tildados y confirma con la cantidad y los totales de efectivo, cheques y dólares.
   - **Registrar el cobro** confirma con un resumen (cliente, remitos, efectivo, depósito, cheques, dólares y total).
