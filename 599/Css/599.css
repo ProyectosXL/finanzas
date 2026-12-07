@@ -270,14 +270,19 @@ body {
    barra de arriba (--vc-sticky-top lo mide Js/599-main.js). Ningun
    contenedor de la tabla puede tener overflow, o el sticky no anda.
    ============================================================ */
+/* !important: DataTables pone position: relative a los encabezados que
+   ordenan (table.dataTable thead>tr>th.sorting, mas especifica). Con eso, el
+   top se volvia un corrimiento hacia abajo y el encabezado tapaba filas. Los
+   iconos de orden (absolute) se siguen ubicando bien: sticky tambien los
+   contiene. */
 .vc-content .vc-tabla > thead > tr > th {
-    position: sticky;
+    position: sticky !important;
     top: var(--vc-sticky-top, 0px);
     z-index: 5;
     box-shadow: 0 1px 0 rgba(0,0,0,.08);
 }
 /* Dentro de los modales el scroll es el del modal: sin pegarse a la barra */
-.vc-content .modal .vc-tabla > thead > tr > th { position: static; box-shadow: none; }
+.vc-content .modal .vc-tabla > thead > tr > th { position: static !important; box-shadow: none; }
 /* El reporte venia en .table-responsive (overflow-x): en pantallas anchas
    no hace falta y rompia el encabezado fijo */
 @media (min-width: 769px) {
