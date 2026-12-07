@@ -128,6 +128,10 @@ body {
 .vc-tabla thead th { background: #1a1e2e; color: #fff; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
 .vc-tabla td.num, .vc-tabla th.num { text-align: right; font-family: var(--vc-mono); }
 .vc-tabla td.centro, .vc-tabla th.centro { text-align: center; }
+/* Composicion: A COBRAR en rojo y COBRADO en verde, como la pantalla vieja */
+.vc-tabla tbody td.col-deuda { text-align: center; font-weight: 700; color: #c0392b; background: #fdf2f2; box-shadow: inset 3px 0 0 #e6b4b4; }
+.vc-tabla tbody td.col-cobrado { text-align: center; font-weight: 700; color: #1e8449; background: #f2faf5; box-shadow: inset 3px 0 0 #a9dfbf; }
+.vc-tabla tbody tr.fila-saldada td.col-deuda { color: #999; background: #fafafa; }
 .vc-tabla tr.fila-saldada td { color: var(--vc-muted); }
 .vc-tabla .col-cobrado.vacio { color: #aaa; }
 .vc-estado-icono { font-size: 18px; }
