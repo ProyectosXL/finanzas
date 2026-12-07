@@ -27,8 +27,8 @@
                 });
             });
 
-            // Al entrar, sin filtros: el servidor pone los de siempre (hoy y
-            // mañana, todos los estados) y los devuelve para mostrarlos.
+            // Al entrar, sin filtros: el servidor pone los de siempre (los
+            // últimos 7 días contando hoy, todos los estados) y los devuelve.
             this.cargar(false);
         },
 
@@ -66,7 +66,11 @@
                     + '<td>' + VC.esc(x.monto) + '</td>'
                     + '<td>' + VC.esc(x.numCheque) + '</td>'
                     + '<td>' + VC.esc(x.fechaCheque) + '</td>'
-                    + '<td class="centro">' + (x.rendido ? '<i class="bi bi-check-circle-fill vc-check-rendido"></i>' : '') + '</td>'
+                    + '<td class="centro">' + (x.rendido
+                        ? '<div class="vc-rendido"><i class="bi bi-check-circle-fill vc-check-rendido"></i>'
+                          + '<div><div class="vc-rendido-usuario">' + VC.esc(x.rendidoPor || '—') + '</div>'
+                          + '<div class="vc-rendido-fecha">' + VC.esc(VC.fechaHoraAR(x.fechaRendido)) + '</div></div></div>'
+                        : '') + '</td>'
                     + '</tr>';
             }).join('');
 

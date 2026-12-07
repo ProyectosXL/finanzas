@@ -30,6 +30,9 @@ class Remitos599 {
     /** La conexion a central, una sola por objeto (ver cid()) */
     private $cid = null;
 
+    /** Si existe sj_administracion_cobros.fecha_cobro_original (ver tieneFechaCobroOriginal()) */
+    private $fechaOriginal = null;
+
     function __construct(){
 
         require_once __DIR__.'/../../class/conexion.php';
@@ -278,13 +281,16 @@ class Remitos599 {
 
     }
 
-    /** Los cobros sin rendir, para Rendicion */
+    /**
+     * Los cobros sin rendir, para Rendicion. Sin rendir, fecha_cobro es
+     * todavia la fecha y hora del cobro (Rendir la pisa despues).
+     */
     public function traerTodosLosCheques (){
 
         $cid = $this->cid();
 
         $sql = "SELECT ID, cod_client, MAX(importe_efectivo) importe_efectivo, MAX(importe_cheque) importe_cheque, importe_total, fecha_cobro, rendido,
-                nombre_cliente, descuento, user_rinde, SUM(IMPORTE_TO) IMPORTE_TO,
+                nombre_cliente, descuento, user_rinde, user_cobro, SUM(IMPORTE_TO) IMPORTE_TO,
                 MAX(importe_dolares) importe_dolares, MAX(cotizacion_dolar) cotizacion_dolar FROM
                 (
                 SELECT A.*,C.IMPORTE_TO FROM sj_administracion_cobros A
@@ -292,7 +298,7 @@ class Remitos599 {
                 INNER JOIN SJ_EQUIS_TABLE C ON B.num_rem = C.N_COMP collate Latin1_General_BIN
                 WHERE A.rendido = 0
                 ) A
-                GROUP BY ID, cod_client, importe_total, fecha_cobro, rendido, nombre_cliente, descuento, user_rinde";
+                GROUP BY ID, cod_client, importe_total, fecha_cobro, rendido, nombre_cliente, descuento, user_rinde, user_cobro";
 
         return $this->filas($cid, $sql);
 
@@ -331,8 +337,15 @@ class Remitos599 {
 
         $cid = $this->cid();
 
+        // La fecha y hora del cobro: la columna nueva si ya se corrio el
+        // script, y si no, vacia (la pestana muestra "—")
+        $fechaOriginal = $this->tieneFechaCobroOriginal()
+            ? 'fecha_cobro_original'
+            : 'CAST(NULL AS datetime) AS fecha_cobro_original';
+
         $sql = "SELECT id, cod_client, nombre_cliente, importe_efectivo, importe_cheque, importe_deposito,
-                       importe_dolares, cotizacion_dolar, importe_total, fecha_cobro, user_rinde, user_cobro
+                       importe_dolares, cotizacion_dolar, importe_total, fecha_cobro, user_rinde, user_cobro, "
+                . $fechaOriginal . "
                 FROM sj_administracion_cobros
                 WHERE rendido = 1
                   AND fecha_cobro >= CAST(? AS date)
@@ -348,6 +361,25 @@ class Remitos599 {
             $usuario,
             $usuario
         ]);
+
+    }
+
+    /**
+     * Si ya se corrio sql/599_fecha_cobro_original.sql. La columna guarda la
+     * fecha y hora en que se cargo el cobro, porque Rendir pisa fecha_cobro
+     * con la de la rendicion (y Caja de Directores la usa asi). Mientras no
+     * exista, el codigo sigue andando: no la lee, y al grabar la completa el
+     * DEFAULT de la columna, sin tocar el INSERT.
+     */
+    public function tieneFechaCobroOriginal (){
+
+        if ($this->fechaOriginal === null) {
+            $f = $this->filas($this->cid(),
+                "SELECT COL_LENGTH('sj_administracion_cobros', 'fecha_cobro_original') AS largo");
+            $this->fechaOriginal = !empty($f) && $f[0]['largo'] !== null;
+        }
+
+        return $this->fechaOriginal;
 
     }
 
@@ -384,6 +416,8 @@ class Remitos599 {
      * Cheques recibidos: los cheques de los cobros, con filtro. Ordenados por
      * fecha del cheque, la mas nueva primero, y por id para que el orden sea
      * siempre el mismo (antes no tenia ORDER BY y lo decidia SQL Server).
+     * El rango incluye el dia "hasta" entero (antes era BETWEEN con la
+     * medianoche, y por eso el defecto era hoy y manana).
      */
     public function traerReporteTodosLosCheques ($inputBuscar, $selectEstado, $desde, $hasta){
 
@@ -393,7 +427,7 @@ class Remitos599 {
         INNER JOIN sj_administracion_cheques B ON B.cod_client = A.cod_client COLLATE Latin1_General_BIN
         INNER JOIN sj_administracion_cobros_por_cheque E ON E.id_cobro = A.id AND E.id_cheque = B.id
         LEFT JOIN (SELECT ID, BANCO NOMBRE_BANCO FROM RO_T_BANCOS) C ON b.banco = C.ID
-        WHERE A.rendido LIKE ? AND (A.nombre_cliente LIKE ? OR B.id LIKE ? OR B.banco LIKE ? OR B.monto LIKE ? OR B.num_cheque LIKE ?) AND A.fecha_cobro BETWEEN ? AND ?
+        WHERE A.rendido LIKE ? AND (A.nombre_cliente LIKE ? OR B.id LIKE ? OR B.banco LIKE ? OR B.monto LIKE ? OR B.num_cheque LIKE ?) AND A.fecha_cobro >= CAST(? AS date) AND A.fecha_cobro < DATEADD(day, 1, CAST(? AS date))
         ORDER BY B.fecha_cheque DESC, B.id DESC";
 
         $buscar = Consultas599::texto(Consultas599::contiene($inputBuscar));

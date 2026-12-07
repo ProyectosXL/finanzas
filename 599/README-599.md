@@ -166,6 +166,12 @@ Pensado para que funcione igual: los mismos datos, cuentas, totales y exportacio
 - **Seleccionar todos y los totales** de Remitos pendientes y de Rendición toman todas las filas de la tabla que pasan el filtro de búsqueda, de todas las páginas. Antes solo veían la página visible de DataTables. Lo que suma el total es exactamente lo que se manda al confirmar o rendir: un tildado que queda afuera del filtro no cuenta. Al cambiar la búsqueda, el total se recalcula. (Rendición no tiene "seleccionar todos": nunca lo tuvo.)
 - **Cheques recibidos** sale ordenado por fecha del cheque, la más nueva primero (y por número interno para desempatar). Antes no tenía `ORDER BY` y la tabla ordenaba por la primera columna; ahora muestra el orden del servidor y se puede reordenar haciendo clic en las columnas.
 - **Rendir** espera la respuesta antes de decir "Guardada".
+- **Rendición de cobranzas** muestra la fecha y hora del cobro y quién lo cobró. Mientras no se rinde, `fecha_cobro` es todavía la del cobro. Los totales se toman por clase de celda y no por posición, así una columna nueva no los corre.
+- **Cheques recibidos**: la columna Rendido muestra quién rindió (`user_rinde`) y la fecha y hora de la rendición (`fecha_cobro` de un cobro rendido).
+- **Cheques recibidos** abre con los últimos 7 días, contando hoy. El "hasta" del rango incluye el día entero: antes era un `BETWEEN` contra la medianoche, y por eso el defecto era "hoy y mañana".
+- **Un solo scroll vertical**: la tabla de Composición ya no tiene su propio scroll (`scrollY`) dentro de la página, y la barra de solapas no muestra más una barrita vertical.
+- **Encabezados de tabla fijos**: en todas las tablas, el encabezado queda pegado debajo de la barra de arriba al scrollear (`.vc-content .vc-tabla thead th`, sticky). Para que ande, ningún contenedor de una tabla puede tener `overflow`.
+- **Composición de cobro** no muestra la miga "Composición de cobro" en el primer paso; aparece en los pasos siguientes, para volver.
 - **Los diálogos tienen un estilo propio** (`VC.dialogo` en `Js/599-comun.js`, clase `vc-swal` en `Css/599.css`): botones de Bootstrap, Cancelar a la izquierda y la acción a la derecha. Los modales de cheques usan el mismo estilo (`vc-modal`). Además:
   - **Rendir** avisa si no hay cobros tildados y confirma con la cantidad y los totales de efectivo, cheques y dólares.
   - **Registrar el cobro** confirma con un resumen (cliente, remitos, efectivo, depósito, cheques, dólares y total).
@@ -181,17 +187,23 @@ Pensado para que funcione igual: los mismos datos, cuentas, totales y exportacio
 Pestaña de solo lectura, agregada después de la unificación. Muestra las rendiciones hechas entre dos fechas (por defecto, los últimos 30 días), de todos los usuarios o de uno.
 
 - **Una fila por usuario y día**, con la hora de la primera y la última, la cantidad de cobros y los totales de efectivo, cheques, depósito, dólares y total. Arriba, las tarjetas con la cantidad de rendiciones, de cobros y el total del período.
-- **Al hacer clic en una fila**, un diálogo con sus cobros: hora, número de cobro, cliente, quién cobró y los importes.
+- **Al hacer clic en una fila**, un diálogo con sus cobros: número de cobro, cliente, fecha y hora del cobro, quién cobró, hora de la rendición y los importes. Los cobros que se grabaron sin usuario (las pantallas viejas lo mandaban vacío) muestran "—".
 - **Exportar** baja el detalle, un cobro por fila, con la fecha y el usuario de la rendición.
 
-**Qué es una rendición.** La base no guarda un número de rendición: Rendir marca cada cobro por separado (`rendido = 1`, `user_rinde` y `fecha_cobro` con la fecha y hora del momento). La pestaña la reconstruye juntando los cobros que rindió un usuario en un mismo día (`Class/Rendiciones599.php`). Si alguien rinde dos veces el mismo día, aparecen juntas; las horas de cada cobro se ven en el detalle. Como Rendir pisa `fecha_cobro`, el rango de fechas es sobre la fecha de rendición y la fecha original del cobro no se puede mostrar.
+**Qué es una rendición.** La base no guarda un número de rendición: Rendir marca cada cobro por separado (`rendido = 1`, `user_rinde` y `fecha_cobro` con la fecha y hora del momento). La pestaña la reconstruye juntando los cobros que rindió un usuario en un mismo día (`Class/Rendiciones599.php`). Si alguien rinde dos veces el mismo día, aparecen juntas; las horas de cada cobro se ven en el detalle. Como Rendir pisa `fecha_cobro`, el rango de fechas es sobre la fecha de rendición.
 
-**Para pasar a producción**, antes de publicar el código:
+**La fecha y hora del cobro** está en la columna `fecha_cobro_original`, que agrega `sql/599_fecha_cobro_original.sql` (base **central**). `fecha_cobro` sigue guardando la de la rendición porque así la usa Caja de Directores (`administracion/tesoreria/cajaDirectores/Class/Ingreso.php`).
+- La columna tiene `DEFAULT GETDATE()`: cada cobro nuevo la graba solo, sin cambiar el INSERT, y Rendir no la toca.
+- El script completa la de los cobros que ya existían con su `fecha_cobro`. Los que ya estaban rendidos quedan con la misma fecha y hora en el cobro y en la rendición, porque la del cobro ya se había perdido.
+- El código anda con y sin la columna (`Remitos599::tieneFechaCobroOriginal`): el script se puede correr antes o después de publicar. Sin la columna, la fecha del cobro muestra "—".
+
+**Para pasar a producción:**
 
 1. **Correr `sql/599_permisos_rendiciones.sql`** (base apps) con `@SOLO_MOSTRAR = 1`, que es como viene: lista la clave y los roles que la reciben. Revisar y **correrlo con `@SOLO_MOSTRAR = 0`**. Da de alta `599.tab.rendiciones` y se la asigna a los roles que hoy tienen `599.tab.rendicion`. Es reejecutable y no borra ni modifica nada.
-2. Publicar el código. Si no se corre el script, la pestaña solo la ve el administrador.
+2. **Correr `sql/599_fecha_cobro_original.sql`** (base **central**), primero con `@SOLO_MOSTRAR = 1` y después con `0`.
+3. Publicar el código. Si no se corre el script de permisos, la pestaña solo la ve el administrador.
 
-Para guardar un número de rendición y la fecha original del cobro habría que agregar columnas a `sj_administracion_cobros`: queda pendiente.
+Un número de rendición todavía no se guarda: queda pendiente.
 
 ---
 
@@ -200,7 +212,7 @@ Para guardar un número de rendición y la fecha original del cobro habría que 
 No se arreglaron, para no cambiar el funcionamiento:
 
 - **Editar cheque**: al grabar, el número de cheque pierde los ceros a la izquierda, porque la consulta vieja lo mandaba como número; se conserva igual.
-- **Rendición** pisa `fecha_cobro` con la fecha de rendición (pedido explícito: se mantiene).
+- **Rendición** pisa `fecha_cobro` con la fecha de rendición (pedido explícito: se mantiene, lo usa Caja de Directores). Desde `599_fecha_cobro_original.sql`, la del cobro queda en `fecha_cobro_original`.
 - **Confirmar cobro** encadena varios carteles de SweetAlert cuando el saldo no cierra. Se les cambió solo el estilo. Ojo: si el saldo no es cero, el cartel "no coincide… ¿Desea continuar?" muestra "Guardado" al aceptar, pero no graba nada (como antes).
 - **Datos históricos**: no se tocaron. Para ver cuántos cobros quedaron con un cheque vacío o de otro cliente:
   ```sql

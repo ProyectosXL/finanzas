@@ -19,6 +19,11 @@
         return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : f;
     }
 
+    var fechaHoraAR = VC.fechaHoraAR;
+
+    /** El usuario, o — si el cobro se grabó sin usuario (pantallas viejas) */
+    function usuario(u) { return u ? u : '—'; }
+
     var tab = {
         init: function (cont) {
             this.cont = cont;
@@ -112,6 +117,7 @@
                     detalle.push('<tr><td>' + VC.esc(fechaAR(x.fecha)) + '</td><td>' + VC.esc(k.hora) + '</td>'
                         + '<td>' + VC.esc(x.usuario) + '</td><td>' + VC.esc(k.id) + '</td>'
                         + '<td>' + VC.esc(k.codCliente) + '</td><td>' + VC.esc(k.cliente) + '</td>'
+                        + '<td>' + VC.esc(fechaHoraAR(k.fechaCobro)) + '</td>'
                         + '<td>' + VC.esc(k.cobro) + '</td>'
                         + '<td>' + k.efectivo + '</td><td>' + k.cheques + '</td><td>' + k.deposito + '</td>'
                         + '<td>' + k.dolares + '</td><td>' + k.cotizacion + '</td><td>' + k.total + '</td></tr>');
@@ -124,8 +130,8 @@
                 + '<th class="text-end">DÓLARES</th><th class="text-end">TOTAL</th></tr></thead>'
                 + '<tbody>' + filas + '</tbody></table>'
                 + '<table class="d-none" id="vcTablaRendicionesDetalle">'
-                + '<thead><tr><th>FECHA RENDICION</th><th>HORA</th><th>RINDIO</th><th>NRO. COBRO</th><th>COD. CLIENTE</th>'
-                + '<th>CLIENTE</th><th>COBRO</th><th>EFECTIVO</th><th>CHEQUES</th><th>DEPOSITO</th><th>DOLARES</th>'
+                + '<thead><tr><th>FECHA RENDICION</th><th>HORA RENDICION</th><th>RINDIO</th><th>NRO. COBRO</th><th>COD. CLIENTE</th>'
+                + '<th>CLIENTE</th><th>FECHA Y HORA COBRO</th><th>USUARIO COBRO</th><th>EFECTIVO</th><th>CHEQUES</th><th>DEPOSITO</th><th>DOLARES</th>'
                 + '<th>COTIZACION</th><th>TOTAL</th></tr></thead>'
                 + '<tbody>' + detalle.join('') + '</tbody></table>';
 
@@ -144,10 +150,11 @@
 
             var filas = x.cobros.map(function (k) {
                 return '<tr>'
-                    + '<td>' + VC.esc(k.hora) + '</td>'
                     + '<td>' + VC.esc(k.id) + '</td>'
                     + '<td class="text-start">' + VC.esc(k.cliente) + '</td>'
-                    + '<td>' + VC.esc(k.cobro) + '</td>'
+                    + '<td>' + VC.esc(fechaHoraAR(k.fechaCobro)) + '</td>'
+                    + '<td>' + VC.esc(usuario(k.cobro)) + '</td>'
+                    + '<td>' + VC.esc(k.hora) + '</td>'
                     + '<td class="text-end vc-num">' + pesos(k.efectivo) + '</td>'
                     + '<td class="text-end vc-num">' + pesos(k.cheques) + '</td>'
                     + (hayDeposito ? '<td class="text-end vc-num">' + pesos(k.deposito) + '</td>' : '')
@@ -170,7 +177,7 @@
                 html: '<div class="vc-swal-sub">Rindió <strong>' + VC.esc(x.usuario) + '</strong></div>'
                     + VC.resumenDialogo(resumen, true)
                     + '<div class="vc-swal-tabla"><table class="table table-sm table-striped mb-0">'
-                    + '<thead><tr><th>HORA</th><th>COBRO</th><th class="text-start">CLIENTE</th><th>COBRÓ</th>'
+                    + '<thead><tr><th>COBRO</th><th class="text-start">CLIENTE</th><th>COBRADO EL</th><th>COBRÓ</th><th>RENDIDO</th>'
                     + '<th class="text-end">EFECTIVO</th><th class="text-end">CHEQUES</th>'
                     + (hayDeposito ? '<th class="text-end">DEPÓSITO</th>' : '')
                     + (hayDolares ? '<th class="text-end">DÓLARES</th>' : '')

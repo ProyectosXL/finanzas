@@ -37,6 +37,9 @@ try {
                 $filas[] = [
                     'id' => (string) $value['ID'],
                     'cliente' => (string) $value['nombre_cliente'],
+                    // Cuando se cobro y quien (sin rendir, fecha_cobro es la del cobro)
+                    'fechaCobro' => $value['fecha_cobro'] instanceof DateTime ? $value['fecha_cobro']->format('Y-m-d H:i') : '',
+                    'usuarioCobro' => trim((string) $value['user_cobro']),
                     'importeTo' => '$' . number_format((float) $value['IMPORTE_TO'], 0, ',', '.'),
                     'importeTotal' => '$' . number_format((float) $value['importe_total'], 0, ',', '.'),
                     'efectivo' => (string) $value['importe_efectivo'],

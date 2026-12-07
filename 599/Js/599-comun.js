@@ -133,6 +133,15 @@ VC.esAR = function (n) {
     return Number(n).toLocaleString('es-AR', { style: 'decimal', maximumFractionDigits: 0, minimumFractionDigits: 0 });
 };
 
+/** '2026-11-27 15:21' o '2026-11-27' → '27/11/2026 15:21' / '27/11/2026'; vacío → '—' */
+VC.fechaHoraAR = function (f) {
+    if (!f) return '—';
+    var p = String(f).split(' ');
+    var d = p[0].split('-');
+    var dia = d.length === 3 ? d[2] + '/' + d[1] + '/' + d[0] : p[0];
+    return dia + (p[1] ? ' ' + p[1] : '');
+};
+
 /** La fecha de hoy como AAAA-MM-DD, armada como en cargaCobranza.js */
 VC.hoy = function () {
     var date = new Date();

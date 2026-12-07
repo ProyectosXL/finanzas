@@ -39,6 +39,28 @@ chequear('Cada cobro trae cliente y quien cobro', ['Cliente 1', 'cobrador'],
 
 chequear('Suma dolares y deposito', [5.0, 7.0], [$g[2]['dolares'], $g[2]['deposito']]);
 
+seccion('La fecha y hora del cobro (fecha_cobro_original)');
+$g = Rendiciones599::agrupar([cobroRendido(5, '2026-12-04 10:00:00', 'dan', 1, 0, 1,
+    ['fecha_cobro_original' => new DateTime('2026-11-27 15:21:54')])]);
+chequear('Con la columna: fecha y hora del cobro', '2026-11-27 15:21', $g[0]['cobros'][0]['fechaCobro']);
+chequear('La hora de la rendicion sigue siendo la de fecha_cobro', '10:00', $g[0]['cobros'][0]['hora']);
+$g = Rendiciones599::agrupar([cobroRendido(6, '2026-12-04 10:00:00', 'dan', 1, 0, 1, ['fecha_cobro_original' => null])]);
+chequear('Vacia: sin fecha', '', $g[0]['cobros'][0]['fechaCobro']);
+$g = Rendiciones599::agrupar([cobroRendido(7, '2026-12-04 10:00:00', 'dan', 1, 0, 1)]);
+chequear('Sin la columna (antes del script): sin fecha', '', $g[0]['cobros'][0]['fechaCobro']);
+
+seccion('El script de la columna');
+$col = file_get_contents(__DIR__ . '/../sql/599_fecha_cobro_original.sql');
+chequear('@SOLO_MOSTRAR = 1 por defecto', 1, preg_match('/DECLARE @SOLO_MOSTRAR BIT = 1;/', $col));
+chequear('La columna nueva con DEFAULT GETDATE() (el INSERT no cambia)', 1,
+    preg_match('/ADD fecha_cobro_original DATETIME NULL\s+CONSTRAINT \w+ DEFAULT \(GETDATE\(\)\)/', $col));
+chequear('Solo completa las vacias', 1,
+    preg_match('/SET fecha_cobro_original = fecha_cobro\s+WHERE fecha_cobro_original IS NULL/', $col));
+chequear('No toca fecha_cobro', 0, preg_match('/SET\s+fecha_cobro\s*=/i', $col));
+chequear('No borra nada', 0, preg_match('/\b(DELETE|DROP)\b/i', $col));
+chequear('Rendir sigue sin tocar la columna nueva', false,
+    strpos(file_get_contents(__DIR__ . '/../Class/Remitos599.php'), 'SET rendido = 1,user_rinde = ? ,fecha_cobro = getdate() where id = ?') === false);
+
 seccion('Bordes');
 chequear('Sin cobros, sin rendiciones', [], Rendiciones599::agrupar([]));
 $g = Rendiciones599::agrupar([cobroRendido(9, '2026-12-01 08:00:00', ' dan ', 1, 0, 1)]);
@@ -62,6 +84,7 @@ if (!Pruebas::hayBase()) {
     }, true));
 
     $usuarios = $r->usuariosQueRindieron();
+    chequear('La consulta anda con o sin la columna nueva', true, array_key_exists('fecha_cobro_original', $filas[0] ?? ['fecha_cobro_original' => null]));
     chequear('Hay usuarios que rindieron', true, count($usuarios) > 0);
 
     if ($filas) {
