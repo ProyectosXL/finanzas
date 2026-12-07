@@ -170,7 +170,6 @@ body {
     font-family: var(--vc-sans);
     border-radius: 14px;
     padding: 28px 28px 22px;
-    width: 30em;
     box-shadow: 0 20px 50px rgba(15, 23, 42, .18);
 }
 .vc-swal .swal2-icon { font-size: .8em; margin: 4px auto 14px; }
@@ -215,3 +214,24 @@ body {
     font-size: .88rem;
     margin: 14px 0 0;
 }
+.vc-swal-sub { font-size: .92rem; }
+.vc-swal-sub strong { color: var(--vc-text); }
+/* El resumen en una fila, para los diálogos anchos */
+.vc-swal-resumen.en-linea { display: flex; flex-wrap: wrap; gap: 6px 28px; justify-content: flex-start; }
+.vc-swal-resumen.en-linea > div { display: flex; flex-direction: column; gap: 2px; }
+.vc-swal-resumen.en-linea dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+.vc-swal-resumen.en-linea dd { text-align: left; }
+.vc-swal-tabla {
+    max-height: 50vh; overflow: auto; margin-top: 14px;
+    border: 1px solid var(--vc-border); border-radius: var(--vc-radius);
+    text-align: left; font-size: .85rem;
+}
+.vc-swal-tabla thead th {
+    position: sticky; top: 0; background: var(--vc-section); z-index: 1;
+    font-size: .72rem; font-weight: 600; color: var(--vc-muted); letter-spacing: .05em; white-space: nowrap;
+}
+.vc-swal-tabla td { color: var(--vc-text); white-space: nowrap; }
+
+/* ── Filas que abren un detalle ── */
+.vc-fila-click { cursor: pointer; }
+.vc-num { font-family: var(--vc-mono); white-space: nowrap; }

@@ -2,12 +2,13 @@
 
 Cobranza de los remitos de los talonarios X00599 a X00604. Se arma el cobro de un cliente (efectivo, depósito, cheques y dólares), se rinde en tesorería y se consultan los cheques recibidos, el detalle de los remitos y el reporte mensual contra la venta.
 
-Es **una sola app** con una entrada (`/finanzas/599/`), con el mismo esquema que el Informe Económico. Muestra cinco pestañas, cada una según su permiso. El usuario sale de la sesión del HUB y los permisos se dan desde Gestionusuarios.
+Es **una sola app** con una entrada (`/finanzas/599/`), con el mismo esquema que el Informe Económico. Muestra seis pestañas, cada una según su permiso. El usuario sale de la sesión del HUB y los permisos se dan desde Gestionusuarios.
 
 | Pestaña | `?tab=` | Lo que era |
 | --- | --- | --- |
 | Composición de cobro | `composicion` | `composicionDeRemitos.php` → `remitosPendientesDeCobro.php` → `cargaCobranza.php`, ahora los tres pasos dentro de la misma pestaña |
 | Rendición de cobranzas | `rendicion` | `valoresRendir.php` |
+| Rendiciones realizadas | `rendiciones` | Nueva: las rendiciones hechas, por fecha y usuario (ver [Rendiciones realizadas](#rendiciones-realizadas)) |
 | Cheques recibidos | `cheques` | `reporteDeCheques.php` |
 | Detalle de remitos 599 | `detalle` | `consultaDeRemitos.php` |
 | Reporte de remitos 599 | `reporte` | `reporteRemitos.php` |
@@ -52,6 +53,7 @@ Módulo `VALORES_COBRANZAS_599` en `FP_MODULOS`. El código lo resuelve por cód
 | `hub.app.valores_cobranzas_599` | Acceso a Valores y Cobranzas 599 en Hub | La tarjeta en el HUB |
 | `599.tab.composicion` | Ver: Composición de cobro | La pestaña, los remitos pendientes y la carga de cobranza en modo consulta |
 | `599.tab.rendicion` | Ver: Rendición de cobranzas | La pestaña |
+| `599.tab.rendiciones` | Ver: Rendiciones realizadas | La pestaña (la da de alta `sql/599_permisos_rendiciones.sql`) |
 | `599.tab.cheques` | Ver: Cheques recibidos | La pestaña |
 | `599.tab.detalle` | Ver: Detalle de remitos 599 | La pestaña |
 | `599.tab.reporte` | Ver: Reporte de remitos 599 | La pestaña |
@@ -78,6 +80,7 @@ Lo que pide cada acción de cada controller está en un solo lugar: `Auth599::AC
 | Composicion | `actualizarCheque` | `599.tab.composicion` + `599.cobrar` + `599.editar_cheques` |
 | Rendicion | `listar` | `599.tab.rendicion` |
 | Rendicion | `rendir` | `599.tab.rendicion` + `599.rendir` |
+| Rendiciones | `listar` | `599.tab.rendiciones` |
 | Cheques | `listar` | `599.tab.cheques` |
 | Detalle | `listar` | `599.tab.detalle` |
 | Reporte | `datos` | `599.tab.reporte` |
@@ -126,7 +129,7 @@ Además crea el ítem único de Finanzas, `finan.item.valores_y_cobranzas_599`, 
 | | `Controller/comun.php` | Respuesta JSON y la guarda `autorizar()` |
 | | `Controller/<Pestaña>Controller.php` | Las acciones de cada pestaña |
 | Pantalla | `Tabs/`, `Js/599-*.js`, `Css/599.css` | Cada pestaña es un objeto `VC.tabs.<tab>` con `init()` |
-| SQL | `sql/` | Los dos scripts de arriba |
+| SQL | `sql/` | Los dos scripts de arriba y el de Rendiciones realizadas |
 | Pruebas | `tests/` | `php 599/tests/run.php` (desde la raíz del repo) |
 
 ### Composición de cobro, paso a paso
@@ -165,6 +168,25 @@ Pensado para que funcione igual: los mismos datos, cuentas, totales y exportacio
 - **Rendir** espera la respuesta antes de decir "Guardada".
 - **Detalle**: un remito sin estado muestra la celda vacía, en vez de correr las columnas.
 - **Toda salida al HTML se escapa** en el JS.
+
+---
+
+## Rendiciones realizadas
+
+Pestaña de solo lectura, agregada después de la unificación. Muestra las rendiciones hechas entre dos fechas (por defecto, los últimos 30 días), de todos los usuarios o de uno.
+
+- **Una fila por usuario y día**, con la hora de la primera y la última, la cantidad de cobros y los totales de efectivo, cheques, depósito, dólares y total. Arriba, las tarjetas con la cantidad de rendiciones, de cobros y el total del período.
+- **Al hacer clic en una fila**, un diálogo con sus cobros: hora, número de cobro, cliente, quién cobró y los importes.
+- **Exportar** baja el detalle, un cobro por fila, con la fecha y el usuario de la rendición.
+
+**Qué es una rendición.** La base no guarda un número de rendición: Rendir marca cada cobro por separado (`rendido = 1`, `user_rinde` y `fecha_cobro` con la fecha y hora del momento). La pestaña la reconstruye juntando los cobros que rindió un usuario en un mismo día (`Class/Rendiciones599.php`). Si alguien rinde dos veces el mismo día, aparecen juntas; las horas de cada cobro se ven en el detalle. Como Rendir pisa `fecha_cobro`, el rango de fechas es sobre la fecha de rendición y la fecha original del cobro no se puede mostrar.
+
+**Para pasar a producción**, antes de publicar el código:
+
+1. **Correr `sql/599_permisos_rendiciones.sql`** (base apps) con `@SOLO_MOSTRAR = 1`, que es como viene: lista la clave y los roles que la reciben. Revisar y **correrlo con `@SOLO_MOSTRAR = 0`**. Da de alta `599.tab.rendiciones` y se la asigna a los roles que hoy tienen `599.tab.rendicion`. Es reejecutable y no borra ni modifica nada.
+2. Publicar el código. Si no se corre el script, la pestaña solo la ve el administrador.
+
+Para guardar un número de rendición y la fecha original del cobro habría que agregar columnas a `sj_administracion_cobros`: queda pendiente.
 
 ---
 

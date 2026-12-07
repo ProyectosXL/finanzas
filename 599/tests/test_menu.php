@@ -5,9 +5,9 @@
  */
 require_once __DIR__ . '/../Class/Menu.php';
 
-$tabs = ['composicion', 'rendicion', 'cheques', 'detalle', 'reporte'];
+$tabs = ['composicion', 'rendicion', 'rendiciones', 'cheques', 'detalle', 'reporte'];
 
-seccion('Las cinco pestanas, en orden, cada una con su archivo, su JS y su clave');
+seccion('Las seis pestanas, en orden, cada una con su archivo, su JS y su clave');
 chequear('Las pestanas son las de la especificacion', $tabs, array_column(Menu::todas(), 'tab'));
 foreach (Menu::todas() as $p) {
     chequear($p['tab'] . ' pide 599.tab.' . $p['tab'], '599.tab.' . $p['tab'], $p['permiso']);
@@ -29,7 +29,7 @@ chequear('Dos claves, dos pestanas, en el orden del menu', ['rendicion', 'report
     array_column(Menu::permitidasPara(['599.tab.reporte' => true, '599.tab.rendicion' => true], false), 'tab'));
 
 seccion('El administrador ve todas sin claves');
-chequear('Admin sin claves ve las cinco', $tabs, array_column(Menu::permitidasPara([], true), 'tab'));
+chequear('Admin sin claves ve las seis', $tabs, array_column(Menu::permitidasPara([], true), 'tab'));
 
 seccion('?tab= abre la pedida si se puede, si no la primera permitida');
 $algunas = Menu::permitidasPara(['599.tab.cheques' => true, '599.tab.detalle' => true], false);

@@ -120,7 +120,7 @@ function v599($ruta) {
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="<?php echo v599('Js/jquery.table2excel.js'); ?>"></script>
-<?php foreach (['599-comun', '599-composicion', '599-rendicion', '599-cheques', '599-detalle', '599-reporte', '599-main'] as $js): ?>
+<?php foreach (['599-comun', '599-composicion', '599-rendicion', '599-rendiciones', '599-cheques', '599-detalle', '599-reporte', '599-main'] as $js): ?>
     <?php if (file_exists(__DIR__ . '/Js/' . $js . '.js')): ?>
 <script src="<?php echo v599('Js/' . $js . '.js'); ?>"></script>
     <?php endif; ?>

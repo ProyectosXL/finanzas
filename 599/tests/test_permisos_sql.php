@@ -7,6 +7,7 @@ require_once __DIR__ . '/../Class/Menu.php';
 
 $sql = file_get_contents(__DIR__ . '/../sql/599_permisos.sql');
 $baja = file_get_contents(__DIR__ . '/../sql/599_baja_items_viejos.sql');
+$rend = file_get_contents(__DIR__ . '/../sql/599_permisos_rendiciones.sql');
 
 // Las claves del codigo: las de las pestanas, las constantes y las del mapa
 $enCodigo = array_column(Menu::todas(), 'permiso');
@@ -30,9 +31,17 @@ if (strpos($bloque, '(@HUB,') !== false && isset($hub[1])) {
 }
 sort($enScript);
 
-seccion('Claves del script = claves del codigo');
-chequear('Las mismas claves', $enCodigo, $enScript);
-chequear('Son las 9 de la especificacion', 9, count($enScript));
+// Las que agrega 599_permisos_rendiciones.sql (la pestana que vino despues)
+preg_match('/INSERT INTO @PERMISOS VALUES(.*?);/s', $rend, $bloqueRend);
+preg_match_all("/\('(599\.[a-z_.]+)'/", $bloqueRend[1] ?? '', $mr);
+$enRend = $mr[1];
+$enScripts = array_merge($enScript, $enRend);
+sort($enScripts);
+
+seccion('Claves de los scripts = claves del codigo');
+chequear('Las mismas claves', $enCodigo, $enScripts);
+chequear('599_permisos: las 9 de la especificacion', 9, count($enScript));
+chequear('599_permisos_rendiciones: solo 599.tab.rendiciones', ['599.tab.rendiciones'], $enRend);
 chequear('El HUB del script es Auth599::HUB', Auth599::HUB, $hub[1] ?? null);
 chequear('El modulo del script es Auth599::MODULO_CODIGO', true,
     strpos($sql, "DECLARE @MOD_CODIGO VARCHAR(50) = '" . Auth599::MODULO_CODIGO . "'") !== false);
@@ -56,6 +65,13 @@ $items = array_values(array_unique(array_column($pares, 1)));
 chequear('Los 5 items de hoy', 5, count($items));
 
 seccion('Los scripts arrancan sin escribir y no nombran ids');
+chequear('599_permisos_rendiciones: @SOLO_MOSTRAR = 1 por defecto', 1, preg_match('/DECLARE @SOLO_MOSTRAR BIT = 1;/', $rend));
+chequear('599_permisos_rendiciones no resuelve roles por id', 0, preg_match('/rol_id\s*=\s*\d|r\.id\s*=\s*\d|\.id\s+IN\s*\(\s*\d/i', $rend));
+chequear('599_permisos_rendiciones: el modulo por codigo', true,
+    strpos($rend, "DECLARE @MOD_CODIGO VARCHAR(50) = '" . Auth599::MODULO_CODIGO . "'") !== false);
+chequear('599_permisos_rendiciones: descripcion [Pestañas]', 1, preg_match("/N'\[Pestañas\] /", $bloqueRend[1] ?? ''));
+chequear('599_permisos_rendiciones: se la da a quien ve Rendicion', true,
+    strpos($rend, "DECLARE @BASE VARCHAR(100) = '599.tab.rendicion';") !== false);
 chequear('599_permisos: @SOLO_MOSTRAR = 1 por defecto', 1, preg_match('/DECLARE @SOLO_MOSTRAR BIT = 1;/', $sql));
 chequear('599_baja: @SOLO_MOSTRAR = 1 por defecto', 1, preg_match('/DECLARE @SOLO_MOSTRAR BIT = 1;/', $baja));
 chequear('599_permisos crea el modulo apagado (activo 0)', 1,

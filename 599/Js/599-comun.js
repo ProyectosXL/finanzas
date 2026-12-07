@@ -93,8 +93,15 @@ VC.dialogo = function (opciones) {
 /**
  * Un resumen de dos columnas para el cuerpo de un diálogo.
  * @param {Array} filas [[etiqueta, valor], ...] (el valor ya formateado)
+ * @param {boolean} enLinea Todo en una fila, para los diálogos anchos
  */
-VC.resumenDialogo = function (filas) {
+VC.resumenDialogo = function (filas, enLinea) {
+    if (enLinea) {
+        return '<dl class="vc-swal-resumen en-linea">' + filas.map(function (f) {
+            return '<div><dt>' + VC.esc(f[0]) + '</dt><dd>' + VC.esc(f[1]) + '</dd></div>';
+        }).join('') + '</dl>';
+    }
+
     return '<dl class="vc-swal-resumen">' + filas.map(function (f) {
         return '<dt>' + VC.esc(f[0]) + '</dt><dd>' + VC.esc(f[1]) + '</dd>';
     }).join('') + '</dl>';
