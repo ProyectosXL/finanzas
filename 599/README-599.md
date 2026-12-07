@@ -22,24 +22,24 @@ Este es el orden. Cada paso supone el anterior.
 
 1. **Correr `sql/599_permisos.sql`** (base apps) con `@SOLO_MOSTRAR = 1`, que es como viene. No inserta nada: lista las claves, qué recibe cada rol y los roles sin matriz con sus usuarios. Revisar los listados y **correrlo con `@SOLO_MOSTRAR = 0`**.
 2. **Publicar este código** junto con el cambio de Gestionusuarios y el de `centralizadores` (el ítem único de Finanzas y el de Dirección apuntando a `?tab=reporte`).
-3. **Prender el módulo** (base apps):
+3. **No prender el módulo.** Queda con `activo = 0`, igual que Cashflow e Informe Económico: es un módulo satélite de FINAN y se entra desde el ítem *Valores y Cobranzas 599* del centralizador de Finanzas (o desde el de Dirección, al Reporte). Si se prende, el HUB lo muestra además como una tarjeta suelta. Si ya se prendió, se apaga así (base apps):
    ```sql
-   UPDATE dbo.FP_MODULOS SET activo = 1 WHERE codigo = 'VALORES_COBRANZAS_599';
+   UPDATE dbo.FP_MODULOS SET activo = 0 WHERE codigo = 'VALORES_COBRANZAS_599';
    ```
-   El HUB arma las tarjetas desde `FP_MODULOS`: con `activo = 1` y la clave `hub.app.valores_cobranzas_599`, la tarjeta aparece.
+   Ni la app ni el centralizador miran `activo`: con el módulo apagado los permisos se leen igual.
 4. **Verificar con un usuario de cada perfil**:
    - uno que cobra (Composición con Confirmar cobro y los botones de cheques);
    - uno que rinde (Rendición con el botón Rendir);
    - uno de Dirección (entra por el ítem de Dirección directo al Reporte);
-   - uno sin permisos (no ve la tarjeta; si entra por URL ve "Acceso no autorizado").
-5. **Correr `sql/599_baja_items_viejos.sql`** (base apps), primero con `@SOLO_MOSTRAR = 1` y después con `0`. Borra los 4 ítems viejos de Finanzas. Si el módulo no existe o está apagado, no hace nada.
+   - uno sin permisos (no ve el ítem en Finanzas; si entra por URL ve "Acceso no autorizado").
+5. **Correr `sql/599_baja_items_viejos.sql`** (base apps), primero con `@SOLO_MOSTRAR = 1` y después con `0`. Borra los 4 ítems viejos de Finanzas. Si no se corrió antes `599_permisos.sql` (el módulo o el ítem nuevo de Finanzas no existen), no hace nada.
 
 | Script | Base | Cuándo | Si no se corre |
 | --- | --- | --- | --- |
-| `sql/599_permisos.sql` | apps | Antes de publicar | El módulo no existe: no hay tarjeta en el HUB, el ítem nuevo de Finanzas no aparece y a la app solo entra el administrador |
+| `sql/599_permisos.sql` | apps | Antes de publicar | El módulo no existe: el ítem nuevo de Finanzas no aparece y a la app solo entra el administrador |
 | `sql/599_baja_items_viejos.sql` | apps | Después de verificar | Los 4 ítems viejos quedan en Gestionusuarios sin uso. No rompe nada, pero confunden al asignar permisos |
 
-Los dos son reejecutables. `599_permisos.sql` no borra ni modifica nada existente; en particular, **no prende el módulo**. Mientras esté apagado, el script avisa con un PRINT.
+Los dos son reejecutables. `599_permisos.sql` no borra ni modifica nada existente, y crea el módulo apagado (`activo = 0`), que es como se queda.
 
 ---
 
@@ -49,7 +49,7 @@ Módulo `VALORES_COBRANZAS_599` en `FP_MODULOS`. El código lo resuelve por cód
 
 | Clave | Nombre | Habilita |
 | --- | --- | --- |
-| `hub.app.valores_cobranzas_599` | Acceso a Valores y Cobranzas 599 en Hub | La tarjeta en el HUB |
+| `hub.app.valores_cobranzas_599` | Acceso a Valores y Cobranzas 599 en Hub | Con el módulo apagado no muestra tarjeta. Cuenta como acceso al módulo: a los roles sin ítems de Finanzas configurados, el centralizador les muestra el ítem *Valores y Cobranzas 599* si tienen alguna clave del módulo |
 | `599.tab.composicion` | Ver: Composición de cobro | La pestaña, los remitos pendientes y la carga de cobranza en modo consulta |
 | `599.tab.rendicion` | Ver: Rendición de cobranzas | La pestaña |
 | `599.tab.cheques` | Ver: Cheques recibidos | La pestaña |

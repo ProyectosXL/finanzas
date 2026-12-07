@@ -15,9 +15,11 @@
    QUE HACE
 
    1. El modulo en FP_MODULOS, por codigo VALORES_COBRANZAS_599, con
-      activo = 0. El PHP resuelve el modulo por este codigo
-      (Auth599::MODULO_CODIGO): no hay ningun id escrito en el codigo. Se
-      prende a mano al publicar (README-599.md, "Para pasar a produccion").
+      activo = 0, y se QUEDA asi: como Cashflow e Informe Economico, es un
+      satelite de FINAN y se entra desde el item del centralizador, no desde
+      una tarjeta propia en el HUB (que es lo que aparece con activo = 1).
+      Ni la app ni el centralizador miran activo. El PHP resuelve el modulo
+      por este codigo (Auth599::MODULO_CODIGO): no hay ningun id en el codigo.
 
    2. Las claves del modulo, con descripcion "[Seccion] texto":
         hub.app.valores_cobranzas_599                     [Hub]
@@ -81,7 +83,7 @@
    Reejecutable: todo va con IF NOT EXISTS / NOT EXISTS. No borra ni modifica
    nada existente (los items viejos los borra 599_baja_items_viejos.sql).
 
-   SI NO SE CORRE: el modulo no existe, la tarjeta no aparece en el HUB, el
+   SI NO SE CORRE: el modulo no existe, el
    centralizador Finanzas no muestra el item nuevo y a la app solo entra el
    administrador (sector Proyectos + es_admin / CONTROLTOTAL).
    ========================================================================== */
@@ -361,8 +363,8 @@ BEGIN
     COMMIT TRANSACTION;
 END
 
-/* ---- Control: el modulo se prende a mano al publicar ---- */
-IF EXISTS (SELECT 1 FROM dbo.FP_MODULOS WHERE codigo = @MOD_CODIGO AND activo = 0)
-    PRINT 'ATENCION: VALORES_COBRANZAS_599 existe con activo = 0. Cuando el codigo este publicado: UPDATE dbo.FP_MODULOS SET activo = 1 WHERE codigo = ''VALORES_COBRANZAS_599''.';
+/* ---- Control: el modulo va apagado, como los otros satelites de FINAN ---- */
+IF EXISTS (SELECT 1 FROM dbo.FP_MODULOS WHERE codigo = @MOD_CODIGO AND activo = 1)
+    PRINT 'ATENCION: VALORES_COBRANZAS_599 esta con activo = 1 y el HUB lo muestra como tarjeta suelta. Se entra desde FINAN: UPDATE dbo.FP_MODULOS SET activo = 0 WHERE codigo = ''VALORES_COBRANZAS_599''.';
 
 PRINT 'Listo.';
