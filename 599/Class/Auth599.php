@@ -31,6 +31,12 @@ if (file_exists(AUTH_599_PADRON)) {
     require_once AUTH_599_PADRON;
 }
 
+/** Nadie logueado (o no esta en el padron): el controller contesta 401 */
+class Auth599SinUsuario extends Exception {}
+
+/** Logueado pero sin el permiso, o accion no declarada: 403 */
+class Auth599SinPermiso extends Exception {}
+
 class Auth599 {
 
     /** El codigo del modulo en FP_MODULOS. El unico lugar donde se nombra. */
@@ -47,6 +53,44 @@ class Auth599 {
 
     /** Rendir cobranzas (exige ver Rendicion) */
     const RENDIR = '599.rendir';
+
+    /**
+     * EL MAPA DE ACCIONES: que pide cada accion de cada controller.
+     *
+     * Controller (sin "Controller") => accion => claves, y hay que tener
+     * TODAS. Las lecturas tambien estan: piden ver su pestana. Las acciones
+     * que graban piden ademas su permiso de accion, y como ese permiso no
+     * sirve sin ver la pestana, la piden junto.
+     *
+     * Cada controller llama a autorizar() UNA vez, antes del switch, con la
+     * accion pedida. Una accion que no esta aca se rechaza (403), asi que un
+     * case nuevo que nadie declaro no anda, y tests/test_auth.php lo marca.
+     */
+    const ACCIONES = [
+        'Composicion' => [
+            'listar' => ['599.tab.composicion'],
+            'pendientes' => ['599.tab.composicion'],
+            'bancos' => ['599.tab.composicion'],
+            'proximoNroInterno' => ['599.tab.composicion'],
+            'detalleCheque' => ['599.tab.composicion'],
+            'registrarCheque' => ['599.tab.composicion', self::COBRAR],
+            'actualizarCheque' => ['599.tab.composicion', self::COBRAR, self::EDITAR_CHEQUES],
+            'confirmarCobro' => ['599.tab.composicion', self::COBRAR],
+        ],
+        'Rendicion' => [
+            'listar' => ['599.tab.rendicion'],
+            'rendir' => ['599.tab.rendicion', self::RENDIR],
+        ],
+        'Cheques' => [
+            'listar' => ['599.tab.cheques'],
+        ],
+        'Detalle' => [
+            'listar' => ['599.tab.detalle'],
+        ],
+        'Reporte' => [
+            'datos' => ['599.tab.reporte'],
+        ],
+    ];
 
     private static $inicializado = false;
     private static $usuario = null;
@@ -192,5 +236,75 @@ class Auth599 {
         }
 
         return isset($permisos[trim((string) $clave)]);
+    }
+
+    /**
+     * Las claves que pide una accion, o null si no esta declarada.
+     *
+     * @return string[]|null
+     */
+    public static function requisitos($controlador, $accion) {
+        if (!isset(self::ACCIONES[$controlador][$accion])) {
+            return null;
+        }
+
+        return self::ACCIONES[$controlador][$accion];
+    }
+
+    /**
+     * La regla del mapa, pura: si este juego de permisos alcanza para la
+     * accion. Una accion no declarada no la puede nadie, ni el admin.
+     */
+    public static function permiteAccion(array $permisos, $esAdmin, $controlador, $accion) {
+        $claves = self::requisitos($controlador, $accion);
+
+        if ($claves === null) {
+            return false;
+        }
+
+        foreach ($claves as $clave) {
+            if (!self::permite($permisos, $esAdmin, $clave)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** Si el usuario de la sesion puede la accion (para dibujar los botones) */
+    public static function puedeAccion($controlador, $accion) {
+        self::init();
+
+        if (!self::$usuario) {
+            return false;
+        }
+
+        return self::permiteAccion(self::$permisos, self::$esAdmin, $controlador, $accion);
+    }
+
+    /**
+     * Exige lo que el mapa pide para la accion y devuelve el username del
+     * padron, que es el que se graba: el usuario NUNCA sale del request.
+     *
+     * @return string
+     * @throws Auth599SinUsuario sin sesion o fuera del padron
+     * @throws Auth599SinPermiso sin el permiso, o accion no declarada
+     */
+    public static function exigirAccion($controlador, $accion) {
+        if (self::requisitos($controlador, $accion) === null) {
+            throw new Auth599SinPermiso('Acción no válida.');
+        }
+
+        $username = self::username();
+
+        if ($username === null || $username === '') {
+            throw new Auth599SinUsuario('La sesión expiró. Volvé a ingresar.');
+        }
+
+        if (!self::puedeAccion($controlador, $accion)) {
+            throw new Auth599SinPermiso('Tu usuario no tiene permiso para esta acción.');
+        }
+
+        return $username;
     }
 }

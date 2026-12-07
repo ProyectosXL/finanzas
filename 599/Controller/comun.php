@@ -33,17 +33,28 @@ function vcError($mensaje, $codigo = 400, array $extra = []) {
     vcResponder(['success' => false, 'message' => $mensaje] + $extra, $codigo);
 }
 
-/** Corta con 401/403 si no hay sesion o no puede ver la pestana */
-function vcExigirPestana($tab) {
-    if (!Auth599::estaAutenticado()) {
-        vcError('La sesión expiró. Volvé a ingresar.', 401);
+/**
+ * La guarda de todos los controllers. Cada uno la llama UNA vez, apenas lee
+ * la accion y antes del switch:
+ *
+ *     $usuario = autorizar('Composicion', $accion);
+ *
+ * Lo que pide cada accion lo dice Auth599::ACCIONES, no el controller: un
+ * case nuevo que nadie declaro se rechaza. Sin usuario contesta 401; sin
+ * permiso (o accion no declarada), 403; el cuerpo es {success:false, message}.
+ *
+ * @return string El username del padron, el que se graba
+ */
+function autorizar($controlador, $accion) {
+    try {
+        return Auth599::exigirAccion($controlador, (string) $accion);
+    } catch (Auth599SinUsuario $e) {
+        vcError($e->getMessage(), 401);
+    } catch (Auth599SinPermiso $e) {
+        vcError($e->getMessage(), 403);
     }
 
-    $def = Menu::buscar($tab);
-
-    if ($def === null || !Auth599::puede($def['permiso'])) {
-        vcError('Tu usuario no tiene permiso para ver esta pestaña.', 403);
-    }
+    return '';
 }
 
 function vcPost($k, $def = '') {

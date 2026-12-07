@@ -27,7 +27,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $accion = (string) vcPost('action');
 
-vcExigirPestana('composicion');
+// La guarda, una vez y antes del switch: lo que pide cada accion esta en
+// Auth599::ACCIONES. $usuario es el del padron, el que se graba.
+$usuario = autorizar('Composicion', $accion);
 
 $remitos = new Remitos599();
 
@@ -190,13 +192,6 @@ try {
 
             $cobro = Cobro599::validar($entrada, $cod === '' ? [] : $remitos->traerDetalle($cod),
                 $remitos->chequesPorId(array_map('intval', $ids)));
-
-            $usuario = Auth599::username();
-
-            if ($usuario === null) {
-                vcError('No se pudo identificar tu usuario en el padrón, así que el cobro no se grabó. '
-                    . 'Volvé a ingresar al sistema y probá de nuevo.', 401);
-            }
 
             // El mismo control de duplicado que ejecutarCobroController: un
             // cobro de hoy, del mismo cliente y con los mismos importes.

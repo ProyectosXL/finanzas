@@ -14,11 +14,12 @@
  * importe desde la base. Las migas de arriba vuelven al paso anterior.
  *
  * Los botones de cargar cheques y de confirmar el cobro salen solo con
- * Cobrar; el de editar cheques, solo con Cobrar y Editar cheques. Sin ellos
+ * Cobrar; el de editar cheques, solo con Cobrar y Editar cheques (lo dice
+ * Auth599::ACCIONES, el mismo mapa que usa el servidor). Sin ellos
  * la pestana se ve igual pero no graba (y el servidor contesta 403 igual).
  */
-$puedeCobrar = Auth599::puede(Auth599::COBRAR);
-$puedeEditarCheques = $puedeCobrar && Auth599::puede(Auth599::EDITAR_CHEQUES);
+$puedeCobrar = Auth599::puedeAccion('Composicion', 'confirmarCobro');
+$puedeEditarCheques = Auth599::puedeAccion('Composicion', 'actualizarCheque');
 ?>
 <nav class="vc-migas" id="vcMigas"></nav>
 

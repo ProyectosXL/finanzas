@@ -12,7 +12,7 @@
 <div class="vc-barra-tab">
     <h2 class="vc-titulo">Valores a rendir</h2>
     <div class="vc-acciones">
-<?php if (Auth599::puede(Auth599::RENDIR)): ?>
+<?php if (Auth599::puedeAccion('Rendicion', 'rendir')): ?>
         <button class="btn btn-success" type="button" id="vcBtnRendir">
             <i class="bi bi-check2-circle"></i> Rendir
         </button>

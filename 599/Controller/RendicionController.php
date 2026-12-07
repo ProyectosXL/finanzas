@@ -18,7 +18,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $accion = (string) vcPost('action');
 
-vcExigirPestana('rendicion');
+// La guarda, una vez y antes del switch: lo que pide cada accion esta en
+// Auth599::ACCIONES. $usuario es el del padron, el que se graba.
+$usuario = autorizar('Rendicion', $accion);
 
 $remitos = new Remitos599();
 
@@ -64,13 +66,7 @@ try {
                 $ids[] = (int) $id;
             }
 
-            $usuario = Auth599::username();
-
-            if ($usuario === null) {
-                vcError('No se pudo identificar tu usuario en el padrón, así que la rendición no se grabó. '
-                    . 'Volvé a ingresar al sistema y probá de nuevo.', 401);
-            }
-
+            // $usuario es el que devolvio autorizar(): el del padron
             foreach ($ids as $id) {
                 $remitos->rendirCobro($id, $usuario);
             }

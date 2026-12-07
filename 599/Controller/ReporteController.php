@@ -16,7 +16,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $accion = (string) vcPost('action');
 
-vcExigirPestana('reporte');
+// La guarda, una vez y antes del switch: lo que pide cada accion esta en
+// Auth599::ACCIONES. $usuario es el del padron, el que se graba.
+$usuario = autorizar('Reporte', $accion);
 
 try {
     switch ($accion) {
