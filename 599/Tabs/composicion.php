@@ -11,7 +11,7 @@
  * Los datos que antes viajaban por la URL de un paso al otro (codCliente,
  * importeAbonar, valorDescontado, montoTotal) son ahora el estado de la
  * pestana (Js/599-composicion.js), y al confirmar el servidor recalcula el
- * importe desde la base. Las migas de arriba vuelven al paso anterior.
+ * importe desde la base. El boton Volver de cada paso vuelve al anterior.
  *
  * Los botones de cargar cheques y de confirmar el cobro salen solo con
  * Cobrar; el de editar cheques, solo con Cobrar y Editar cheques (lo dice
@@ -21,7 +21,6 @@
 $puedeCobrar = Auth599::puedeAccion('Composicion', 'confirmarCobro');
 $puedeEditarCheques = Auth599::puedeAccion('Composicion', 'actualizarCheque');
 ?>
-<nav class="vc-migas" id="vcMigas"></nav>
 
 <!-- ============ 1. Composicion de cobro ============ -->
 <section id="vcVistaComposicion">
@@ -69,6 +68,7 @@ $puedeEditarCheques = Auth599::puedeAccion('Composicion', 'actualizarCheque');
 <!-- ============ 2. Remitos pendientes de cobro ============ -->
 <section id="vcVistaPendientes" hidden>
     <div class="vc-barra-tab">
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-ir="composicion"><i class="bi bi-arrow-left"></i> Volver</button>
         <h2 class="vc-titulo"><i class="bi bi-cash"></i> Remitos pendientes de cobro</h2>
         <span class="vc-subtitulo">Cliente: <strong id="vcPendCliente"></strong></span>
     </div>
@@ -106,6 +106,7 @@ $puedeEditarCheques = Auth599::puedeAccion('Composicion', 'actualizarCheque');
 <!-- ============ 3. Carga de cobranza ============ -->
 <section id="vcVistaCarga" hidden>
     <div class="vc-barra-tab">
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-ir="pendientes"><i class="bi bi-arrow-left"></i> Volver</button>
         <h2 class="vc-titulo"><i class="bi bi-cash-coin"></i> Carga de Cobranza</h2>
         <span class="vc-subtitulo">Cliente: <strong id="vcCargaCliente"></strong></span>
     </div>

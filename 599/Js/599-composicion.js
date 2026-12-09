@@ -61,7 +61,7 @@
     }
 
     /* ================================================================
-       Vistas y migas
+       Vistas
        ================================================================ */
 
     function mostrar(vista) {
@@ -69,21 +69,6 @@
             $id('vcVista' + v).hidden = (v !== vista);
         });
 
-        var m = $id('vcMigas');
-        var comp = '<a data-ir="composicion"><i class="bi bi-cash"></i> Composición de cobro</a>';
-        var pend = 'Remitos pendientes: ' + VC.esc(estado.cliente);
-
-        // En el primer paso no hay migas: el título ya dice dónde se está
-        m.hidden = (vista === 'Composicion');
-
-        if (vista === 'Composicion') {
-            m.innerHTML = '';
-        } else if (vista === 'Pendientes') {
-            m.innerHTML = comp + ' <i class="bi bi-chevron-right"></i> <span class="actual">' + pend + '</span>';
-        } else {
-            m.innerHTML = comp + ' <i class="bi bi-chevron-right"></i> <a data-ir="pendientes">' + pend + '</a>'
-                + ' <i class="bi bi-chevron-right"></i> <span class="actual">Carga de cobranza</span>';
-        }
     }
 
     /* ================================================================
@@ -132,7 +117,7 @@
                 : '<td class="col-cobrado">$ ' + VC.deDe(cobrado) + '</td>';
 
             var ver = parseFloat(b.totalDeuda) > 0
-                ? '<button class="btn btn-sm btn-outline-primary" type="button" data-ver="' + VC.esc(b.codCliente) + '"><i class="bi bi-pencil-square"></i> Ver</button>'
+                ? '<button class="btn btn-sm btn-outline-primary" type="button" data-ver="' + VC.esc(b.codCliente) + '"><i class="bi bi-list-check"></i> Ver remitos</button>'
                 : '';
 
             return '<tr' + claseFila + '>'
@@ -214,21 +199,28 @@
 
         cuerpo.innerHTML = '<table class="table table-striped table-bordered vc-tabla" id="vcTablaPendientes" data-page-length="100">'
             + '<thead><tr><th>FECHA</th><th>CLIENTE</th><th>REMITO</th><th>MONTO</th>'
-            + '<th class="centro"><div class="d-flex flex-column align-items-center gap-1"><span style="font-size:10px">SELECCIONAR</span>'
-            + '<input type="checkbox" class="form-check-input" id="vcCheckTodos"></div></th></tr></thead>'
+            + '<th class="centro">SELECCIONAR</th></tr></thead>'
             + '<tbody>' + filas + '</tbody></table>';
 
         var tabla = $id('vcTablaPendientes');
 
         tabla.addEventListener('change', function (e) {
-            if (e.target.id === 'vcCheckTodos') {
-                toggleTodos(e.target);
-            } else if (e.target.classList.contains('vc-check-remito')) {
-                checkMonto();
-            }
+            if (e.target.classList.contains('vc-check-remito')) checkMonto();
         });
 
-        $(tabla).DataTable({ responsive: true });
+        // El "seleccionar todos" va en la fila del buscador, no en el
+        // encabezado: ahí el click también ordenaba la columna y no andaba.
+        $(tabla).DataTable({
+            responsive: true,
+            columnDefs: [{ targets: -1, orderable: false }],
+            initComplete: function () {
+                // Como el Exportar de la Composición: junto al buscador
+                var envoltura = $('<label class="vc-check-todos">'
+                    + '<input type="checkbox" class="form-check-input" id="vcCheckTodos"> Seleccionar todos</label>');
+                envoltura.find('input').on('change', function () { toggleTodos(this); });
+                $(cuerpo).find('.dataTables_filter').prepend(envoltura);
+            }
+        });
 
         // Al cambiar la búsqueda cambia qué filas cuentan: se recalcula
         $(tabla).on('search.dt', checkMonto);
@@ -777,8 +769,8 @@
             c = cont;
             nuevoEstado();
 
-            // Migas: volver al paso anterior sin salir de la app
-            $id('vcMigas').addEventListener('click', function (e) {
+            // Botones Volver: al paso anterior sin salir de la app
+            c.addEventListener('click', function (e) {
                 var a = e.target.closest('[data-ir]');
                 if (!a) return;
 

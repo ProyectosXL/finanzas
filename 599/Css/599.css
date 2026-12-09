@@ -160,6 +160,15 @@ body {
 
 /* DataTables: el buscador y el boton de exportar en la misma linea */
 .dataTables_filter { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+/* El "seleccionar todos" de Remitos pendientes, junto al buscador. El CSS de
+   DataTables le pone width: auto a todo input del buscador, y a un checkbox
+   de Bootstrap (appearance: none) eso lo deja con ancho cero: invisible. */
+.dataTables_wrapper .dataTables_filter label.vc-check-todos {
+    display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; cursor: pointer; white-space: nowrap;
+}
+.dataTables_wrapper .dataTables_filter label.vc-check-todos input.form-check-input {
+    width: 1.15em; height: 1.15em; margin: 0; flex: 0 0 auto; cursor: pointer;
+}
 
 @media (max-width: 768px) {
     .vc-topbar, .vc-content { padding-left: 16px; padding-right: 16px; }
